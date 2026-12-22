@@ -8,7 +8,7 @@ function Find({ close }) {
   const [pages, setPages] = useState(null)
   const [limit, more] = useState(30)
   useEffect(() => {
-    index ??= fetch('/search.json').then((r) => r.json())
+    index ??= fetch(import.meta.env.BASE_URL + 'search.json').then((r) => r.json())
     index.then(setPages).catch(() => {
       index = null
       setPages(false)

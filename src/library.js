@@ -2,6 +2,7 @@ import books from './books.json'
 
 export const volumes = books.map((book, index) => ({
   ...book,
+  base: import.meta.env.BASE_URL + book.base.slice(1),
   index,
   chapters: book.toc.filter((e) => e.level === 1 && e.title.startsWith('Chapter ')),
   count: book.labels.length,

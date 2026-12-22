@@ -141,7 +141,7 @@ function LibraryApp() {
       <header>
         <nav className="wrap">
           <a className="brand" href="#/library" aria-label="Book library">
-            <img src="/mark.svg" alt="" />
+            <img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" />
             ATG
           </a>
           <a

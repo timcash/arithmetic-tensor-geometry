@@ -15,12 +15,31 @@ function readHash() {
   )
 }
 
+const browserFlags = import.meta.env.MODE === 'pages'
+const storageKey = 'atg-split-flags'
+
+function storedFlags() {
+  return new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'))
+}
+
 function useFlags() {
   const [flags, update] = useState(new Set())
   const [error, notify] = useState('')
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
   useEffect(() => {
+    if (browserFlags) {
+      const refresh = () => {
+        try {
+          update(storedFlags())
+        } catch {
+          notify('Browser storage unavailable')
+        }
+      }
+      refresh()
+      window.addEventListener('storage', refresh)
+      return () => window.removeEventListener('storage', refresh)
+    }
     const load = () =>
       fetch('/api/splits')
         .then((r) => r.json())
@@ -42,14 +61,16 @@ function useFlags() {
     pending.current = true
     setBusy(true)
     try {
-      const r = await fetch('/api/splits/' + id, { method: remove ? 'DELETE' : 'PUT' })
-      if (!r.ok || (await r.json()).flagged !== !remove) throw Error()
-      update((current) => {
-        const next = new Set(current)
-        if (remove) next.delete(id)
-        else next.add(id)
-        return next
-      })
+      const next = browserFlags ? storedFlags() : new Set(flags)
+      if (remove) next.delete(id)
+      else next.add(id)
+      if (browserFlags) {
+        localStorage.setItem(storageKey, JSON.stringify([...next]))
+      } else {
+        const r = await fetch('/api/splits/' + id, { method: remove ? 'DELETE' : 'PUT' })
+        if (!r.ok || (await r.json()).flagged !== !remove) throw Error()
+      }
+      update(next)
     } catch {
       notify('Could not save the split flag. Please try again.')
     } finally {
@@ -207,7 +228,13 @@ export default function Deck() {
           disabled={busy}
           className={'split ' + (flagged ? 'saved' : '')}
           aria-pressed={flagged}
-          title={flagged ? 'Undo split flag' : 'Flag this concept for splitting (/)'}
+          title={
+            flagged
+              ? 'Undo split flag'
+              : browserFlags
+                ? 'Flag this concept for splitting in this browser (/)'
+                : 'Flag this concept for splitting (/)'
+          }
           onClick={() => split(slide.id, flagged)}
         >
           {flagged ? <Check size={17} /> : <Split size={17} />}
