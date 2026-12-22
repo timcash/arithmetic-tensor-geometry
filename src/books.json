@@ -1,0 +1,1874 @@
+[
+  {
+    "roman": "I",
+    "title": "Multilinear algebra and Diophantine approximation",
+    "base": "/books/Arithmetic-Tensor-Geometry-I",
+    "toc": [
+      {
+        "level": 1,
+        "title": "Arithmetic Tensor Geometry I",
+        "page": 1
+      },
+      {
+        "level": 1,
+        "title": "Contents",
+        "page": 3
+      },
+      {
+        "level": 1,
+        "title": "Preface",
+        "page": 6
+      },
+      {
+        "level": 1,
+        "title": "Notation",
+        "page": 11
+      },
+      {
+        "level": 1,
+        "title": "Chapter 1. Matrices and tensors",
+        "page": 13
+      },
+      {
+        "level": 2,
+        "title": "1.1. Matrices as two-site tensors",
+        "page": 13
+      },
+      {
+        "level": 2,
+        "title": "1.2. Tensor products and restriction",
+        "page": 19
+      },
+      {
+        "level": 2,
+        "title": "1.3. Bilinear algorithms",
+        "page": 25
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 1",
+        "page": 32
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 1",
+        "page": 35
+      },
+      {
+        "level": 1,
+        "title": "Chapter 2. Graph tensors and asymptotic subrank",
+        "page": 37
+      },
+      {
+        "level": 2,
+        "title": "2.1. Graph tensors",
+        "page": 37
+      },
+      {
+        "level": 2,
+        "title": "2.2. Tensor powers",
+        "page": 44
+      },
+      {
+        "level": 2,
+        "title": "2.3. Asymptotic subrank of cycles",
+        "page": 52
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 2",
+        "page": 58
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 2",
+        "page": 62
+      },
+      {
+        "level": 1,
+        "title": "Chapter 3. Mean width and spectral points",
+        "page": 64
+      },
+      {
+        "level": 2,
+        "title": "3.1. Mean width and cut ranks",
+        "page": 64
+      },
+      {
+        "level": 2,
+        "title": "3.2. Spectral points and distances",
+        "page": 69
+      },
+      {
+        "level": 2,
+        "title": "3.3. The cost of unit tensors in the plane",
+        "page": 77
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 3",
+        "page": 83
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 3",
+        "page": 86
+      },
+      {
+        "level": 1,
+        "title": "Chapter 4. Approximation with two errors",
+        "page": 87
+      },
+      {
+        "level": 2,
+        "title": "4.1. Lower bounds for the rank of an approximation",
+        "page": 87
+      },
+      {
+        "level": 2,
+        "title": "4.2. Simultaneous cut bounds",
+        "page": 93
+      },
+      {
+        "level": 2,
+        "title": "4.3. Modular comparison",
+        "page": 101
+      },
+      {
+        "level": 2,
+        "title": "4.4. Spectral comparison",
+        "page": 106
+      },
+      {
+        "level": 2,
+        "title": "4.5. Compatible costs on a line",
+        "page": 111
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 4",
+        "page": 117
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 4",
+        "page": 121
+      },
+      {
+        "level": 1,
+        "title": "Chapter 5. Codes, determinants and matrix products",
+        "page": 122
+      },
+      {
+        "level": 2,
+        "title": "5.1. Code tensors",
+        "page": 122
+      },
+      {
+        "level": 2,
+        "title": "5.2. Determinant tensors",
+        "page": 129
+      },
+      {
+        "level": 2,
+        "title": "5.3. Convexity of the cost in the placement",
+        "page": 132
+      },
+      {
+        "level": 2,
+        "title": "5.4. Determinant tensors with varying degrees on a line",
+        "page": 137
+      },
+      {
+        "level": 2,
+        "title": "5.5. Matrix product representations with repeated blocks",
+        "page": 143
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 5",
+        "page": 153
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 5",
+        "page": 156
+      },
+      {
+        "level": 1,
+        "title": "Chapter 6. Boundary tensors and spectral spaces",
+        "page": 158
+      },
+      {
+        "level": 2,
+        "title": "6.1. The boundary comparison problem",
+        "page": 158
+      },
+      {
+        "level": 2,
+        "title": "6.2. Geodesics in spectral spaces",
+        "page": 164
+      },
+      {
+        "level": 2,
+        "title": "6.3. Splitting a pair of wires across two cuts",
+        "page": 173
+      },
+      {
+        "level": 2,
+        "title": "6.4. Curvature of spectral spaces",
+        "page": 181
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 6",
+        "page": 188
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 6",
+        "page": 191
+      },
+      {
+        "level": 1,
+        "title": "Chapter 7. The modular plane theorem",
+        "page": 192
+      },
+      {
+        "level": 2,
+        "title": "7.1. The theorem",
+        "page": 192
+      },
+      {
+        "level": 2,
+        "title": "7.2. Low-rank approximation of an identity matrix",
+        "page": 193
+      },
+      {
+        "level": 2,
+        "title": "7.3. Plan of the proof",
+        "page": 195
+      },
+      {
+        "level": 2,
+        "title": "7.4. Trivalent networks and replication",
+        "page": 196
+      },
+      {
+        "level": 2,
+        "title": "7.5. Reducing the total width",
+        "page": 198
+      },
+      {
+        "level": 2,
+        "title": "7.6. Verification of a computation by a network",
+        "page": 201
+      },
+      {
+        "level": 2,
+        "title": "7.7. The controller",
+        "page": 204
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 7",
+        "page": 205
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 7",
+        "page": 206
+      },
+      {
+        "level": 1,
+        "title": "Chapter 8. The boundary comparison",
+        "page": 207
+      },
+      {
+        "level": 2,
+        "title": "8.1. Extension of costs from a finite set",
+        "page": 207
+      },
+      {
+        "level": 2,
+        "title": "8.2. Approximation of hypergraph tensors with small errors",
+        "page": 212
+      },
+      {
+        "level": 2,
+        "title": "8.3. The midpoint construction",
+        "page": 220
+      },
+      {
+        "level": 2,
+        "title": "8.4. Extension of a common index to a further site",
+        "page": 224
+      },
+      {
+        "level": 2,
+        "title": "8.5. Proof of the boundary comparison",
+        "page": 225
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 8",
+        "page": 232
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 8",
+        "page": 234
+      },
+      {
+        "level": 1,
+        "title": "Chapter 9. The planar two-error theorem",
+        "page": 235
+      },
+      {
+        "level": 2,
+        "title": "9.1. Reduction to finitely many test wires",
+        "page": 235
+      },
+      {
+        "level": 2,
+        "title": "9.2. A tensor network on a lattice box",
+        "page": 238
+      },
+      {
+        "level": 2,
+        "title": "9.3. The planar two-error bound",
+        "page": 246
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 9",
+        "page": 256
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 9",
+        "page": 258
+      },
+      {
+        "level": 1,
+        "title": "Chapter 10. Field traces and approximation at several embeddings",
+        "page": 259
+      },
+      {
+        "level": 2,
+        "title": "10.1. The trace in a quadratic field",
+        "page": 259
+      },
+      {
+        "level": 2,
+        "title": "10.2. Polynomial families and dyadic rounding",
+        "page": 265
+      },
+      {
+        "level": 2,
+        "title": "10.3. Approximation at several embeddings",
+        "page": 272
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 10",
+        "page": 282
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 10",
+        "page": 285
+      },
+      {
+        "level": 1,
+        "title": "Chapter 11. Singular values and heights at the places of Q",
+        "page": 286
+      },
+      {
+        "level": 2,
+        "title": "11.1. Smith form and local singular values",
+        "page": 286
+      },
+      {
+        "level": 2,
+        "title": "11.2. Adelic comparison for matrices",
+        "page": 293
+      },
+      {
+        "level": 2,
+        "title": "11.3. Simultaneous approximation of powers",
+        "page": 301
+      },
+      {
+        "level": 2,
+        "title": "11.4. Low-rank approximation of matrix powers",
+        "page": 304
+      },
+      {
+        "level": 2,
+        "title": "11.5. Tensors on several sites",
+        "page": 308
+      },
+      {
+        "level": 2,
+        "title": "11.6. Minimising heights on the projective line",
+        "page": 310
+      },
+      {
+        "level": 2,
+        "title": "11.7. Four rational points",
+        "page": 316
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 11",
+        "page": 319
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 11",
+        "page": 323
+      },
+      {
+        "level": 1,
+        "title": "Solutions",
+        "page": 324
+      },
+      {
+        "level": 2,
+        "title": "Chapter 1. Matrices and tensors",
+        "page": 324
+      },
+      {
+        "level": 2,
+        "title": "Chapter 2. Graph tensors and asymptotic subrank",
+        "page": 333
+      },
+      {
+        "level": 2,
+        "title": "Chapter 3. Mean width and spectral points",
+        "page": 346
+      },
+      {
+        "level": 2,
+        "title": "Chapter 4. Approximation with two errors",
+        "page": 355
+      },
+      {
+        "level": 2,
+        "title": "Chapter 5. Codes, determinants and matrix products",
+        "page": 364
+      },
+      {
+        "level": 2,
+        "title": "Chapter 6. Boundary tensors and spectral spaces",
+        "page": 374
+      },
+      {
+        "level": 2,
+        "title": "Chapter 7. The modular plane theorem",
+        "page": 380
+      },
+      {
+        "level": 2,
+        "title": "Chapter 8. The boundary comparison",
+        "page": 382
+      },
+      {
+        "level": 2,
+        "title": "Chapter 9. The planar two-error theorem",
+        "page": 387
+      },
+      {
+        "level": 2,
+        "title": "Chapter 10. Field traces and approximation at several embeddings",
+        "page": 394
+      },
+      {
+        "level": 2,
+        "title": "Chapter 11. Singular values and heights at the places of Q",
+        "page": 403
+      },
+      {
+        "level": 1,
+        "title": "Bibliography",
+        "page": 415
+      },
+      {
+        "level": 1,
+        "title": "Index",
+        "page": 419
+      }
+    ],
+    "labels": [
+      "i",
+      "ii",
+      "iii",
+      "iv",
+      "v",
+      "vi",
+      "vii",
+      "viii",
+      "ix",
+      "x",
+      "xi",
+      "xii",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30",
+      "31",
+      "32",
+      "33",
+      "34",
+      "35",
+      "36",
+      "37",
+      "38",
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "49",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "58",
+      "59",
+      "60",
+      "61",
+      "62",
+      "63",
+      "64",
+      "65",
+      "66",
+      "67",
+      "68",
+      "69",
+      "70",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81",
+      "82",
+      "83",
+      "84",
+      "85",
+      "86",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "93",
+      "94",
+      "95",
+      "96",
+      "97",
+      "98",
+      "99",
+      "100",
+      "101",
+      "102",
+      "103",
+      "104",
+      "105",
+      "106",
+      "107",
+      "108",
+      "109",
+      "110",
+      "111",
+      "112",
+      "113",
+      "114",
+      "115",
+      "116",
+      "117",
+      "118",
+      "119",
+      "120",
+      "121",
+      "122",
+      "123",
+      "124",
+      "125",
+      "126",
+      "127",
+      "128",
+      "129",
+      "130",
+      "131",
+      "132",
+      "133",
+      "134",
+      "135",
+      "136",
+      "137",
+      "138",
+      "139",
+      "140",
+      "141",
+      "142",
+      "143",
+      "144",
+      "145",
+      "146",
+      "147",
+      "148",
+      "149",
+      "150",
+      "151",
+      "152",
+      "153",
+      "154",
+      "155",
+      "156",
+      "157",
+      "158",
+      "159",
+      "160",
+      "161",
+      "162",
+      "163",
+      "164",
+      "165",
+      "166",
+      "167",
+      "168",
+      "169",
+      "170",
+      "171",
+      "172",
+      "173",
+      "174",
+      "175",
+      "176",
+      "177",
+      "178",
+      "179",
+      "180",
+      "181",
+      "182",
+      "183",
+      "184",
+      "185",
+      "186",
+      "187",
+      "188",
+      "189",
+      "190",
+      "191",
+      "192",
+      "193",
+      "194",
+      "195",
+      "196",
+      "197",
+      "198",
+      "199",
+      "200",
+      "201",
+      "202",
+      "203",
+      "204",
+      "205",
+      "206",
+      "207",
+      "208",
+      "209",
+      "210",
+      "211",
+      "212",
+      "213",
+      "214",
+      "215",
+      "216",
+      "217",
+      "218",
+      "219",
+      "220",
+      "221",
+      "222",
+      "223",
+      "224",
+      "225",
+      "226",
+      "227",
+      "228",
+      "229",
+      "230",
+      "231",
+      "232",
+      "233",
+      "234",
+      "235",
+      "236",
+      "237",
+      "238",
+      "239",
+      "240",
+      "241",
+      "242",
+      "243",
+      "244",
+      "245",
+      "246",
+      "247",
+      "248",
+      "249",
+      "250",
+      "251",
+      "252",
+      "253",
+      "254",
+      "255",
+      "256",
+      "257",
+      "258",
+      "259",
+      "260",
+      "261",
+      "262",
+      "263",
+      "264",
+      "265",
+      "266",
+      "267",
+      "268",
+      "269",
+      "270",
+      "271",
+      "272",
+      "273",
+      "274",
+      "275",
+      "276",
+      "277",
+      "278",
+      "279",
+      "280",
+      "281",
+      "282",
+      "283",
+      "284",
+      "285",
+      "286",
+      "287",
+      "288",
+      "289",
+      "290",
+      "291",
+      "292",
+      "293",
+      "294",
+      "295",
+      "296",
+      "297",
+      "298",
+      "299",
+      "300",
+      "301",
+      "302",
+      "303",
+      "304",
+      "305",
+      "306",
+      "307",
+      "308",
+      "309",
+      "310",
+      "311",
+      "312",
+      "313",
+      "314",
+      "315",
+      "316",
+      "317",
+      "318",
+      "319",
+      "320",
+      "321",
+      "322",
+      "323",
+      "324",
+      "325",
+      "326",
+      "327",
+      "328",
+      "329",
+      "330",
+      "331",
+      "332",
+      "333",
+      "334",
+      "335",
+      "336",
+      "337",
+      "338",
+      "339",
+      "340",
+      "341",
+      "342",
+      "343",
+      "344",
+      "345",
+      "346",
+      "347",
+      "348",
+      "349",
+      "350",
+      "351",
+      "352",
+      "353",
+      "354",
+      "355",
+      "356",
+      "357",
+      "358",
+      "359",
+      "360",
+      "361",
+      "362",
+      "363",
+      "364",
+      "365",
+      "366",
+      "367",
+      "368",
+      "369",
+      "370",
+      "371",
+      "372",
+      "373",
+      "374",
+      "375",
+      "376",
+      "377",
+      "378",
+      "379",
+      "380",
+      "381",
+      "382",
+      "383",
+      "384",
+      "385",
+      "386",
+      "387",
+      "388",
+      "389",
+      "390",
+      "391",
+      "392",
+      "393",
+      "394",
+      "395",
+      "396",
+      "397",
+      "398",
+      "399",
+      "400",
+      "401",
+      "402",
+      "403",
+      "404",
+      "405",
+      "406",
+      "407",
+      "408",
+      "409",
+      "410",
+      "411",
+      "412"
+    ]
+  },
+  {
+    "roman": "II",
+    "title": "The modular plane",
+    "base": "/books/Arithmetic-Tensor-Geometry-II",
+    "toc": [
+      {
+        "level": 1,
+        "title": "Arithmetic Tensor Geometry II",
+        "page": 1
+      },
+      {
+        "level": 1,
+        "title": "Contents",
+        "page": 3
+      },
+      {
+        "level": 1,
+        "title": "Preface",
+        "page": 6
+      },
+      {
+        "level": 1,
+        "title": "Notation",
+        "page": 9
+      },
+      {
+        "level": 1,
+        "title": "Chapter 1. Preliminaries",
+        "page": 11
+      },
+      {
+        "level": 2,
+        "title": "1.1. Tensors and restriction",
+        "page": 11
+      },
+      {
+        "level": 2,
+        "title": "1.2. Hypergraph tensors",
+        "page": 14
+      },
+      {
+        "level": 2,
+        "title": "1.3. Spectral points and costs",
+        "page": 15
+      },
+      {
+        "level": 2,
+        "title": "1.4. Approximation with two errors and modular comparison",
+        "page": 20
+      },
+      {
+        "level": 2,
+        "title": "1.5. Spectral spaces",
+        "page": 24
+      },
+      {
+        "level": 2,
+        "title": "1.6. Curvature",
+        "page": 27
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 1",
+        "page": 28
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 1",
+        "page": 29
+      },
+      {
+        "level": 1,
+        "title": "Chapter 2. Squares and costs on a line",
+        "page": 30
+      },
+      {
+        "level": 2,
+        "title": "2.1. Flat triangles",
+        "page": 30
+      },
+      {
+        "level": 2,
+        "title": "2.2. Parallel lines",
+        "page": 33
+      },
+      {
+        "level": 2,
+        "title": "2.3. Squares in modular spectral spaces",
+        "page": 34
+      },
+      {
+        "level": 2,
+        "title": "2.4. Costs on the Euclidean line",
+        "page": 37
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 2",
+        "page": 39
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 2",
+        "page": 40
+      },
+      {
+        "level": 1,
+        "title": "Chapter 3. Compression on the line",
+        "page": 41
+      },
+      {
+        "level": 2,
+        "title": "3.1. A lower bound for the rank",
+        "page": 42
+      },
+      {
+        "level": 2,
+        "title": "3.2. Trivalent networks and replication",
+        "page": 44
+      },
+      {
+        "level": 2,
+        "title": "3.3. Substitution of wires",
+        "page": 48
+      },
+      {
+        "level": 2,
+        "title": "3.4. Energies of width vectors",
+        "page": 54
+      },
+      {
+        "level": 2,
+        "title": "3.5. An inequality for six points",
+        "page": 60
+      },
+      {
+        "level": 2,
+        "title": "3.6. A Poincaré inequality on Grassmannians",
+        "page": 63
+      },
+      {
+        "level": 2,
+        "title": "3.7. Sparse stochastic matrices with small Poincaré constant",
+        "page": 67
+      },
+      {
+        "level": 2,
+        "title": "3.8. Port graphs",
+        "page": 71
+      },
+      {
+        "level": 2,
+        "title": "3.9. Packing a wire network",
+        "page": 74
+      },
+      {
+        "level": 2,
+        "title": "3.10. Reducing the energy and restoring the degree",
+        "page": 78
+      },
+      {
+        "level": 2,
+        "title": "3.11. Loads and changes of coordinates",
+        "page": 87
+      },
+      {
+        "level": 2,
+        "title": "3.12. Regrouping and the decrease in load",
+        "page": 93
+      },
+      {
+        "level": 2,
+        "title": "3.13. The tables after a substitution",
+        "page": 100
+      },
+      {
+        "level": 2,
+        "title": "3.14. Error estimates for one substitution",
+        "page": 103
+      },
+      {
+        "level": 2,
+        "title": "3.15. Compression of a replicated network",
+        "page": 106
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 3",
+        "page": 114
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 3",
+        "page": 118
+      },
+      {
+        "level": 1,
+        "title": "Chapter 4. Computing the compressed network",
+        "page": 120
+      },
+      {
+        "level": 2,
+        "title": "4.1. Compaction and sorting",
+        "page": 120
+      },
+      {
+        "level": 2,
+        "title": "4.2. Computations in networks",
+        "page": 126
+      },
+      {
+        "level": 2,
+        "title": "4.3. Verifying a run",
+        "page": 130
+      },
+      {
+        "level": 2,
+        "title": "4.4. Two implementations of sorting",
+        "page": 134
+      },
+      {
+        "level": 2,
+        "title": "4.5. Routines and plans",
+        "page": 140
+      },
+      {
+        "level": 2,
+        "title": "4.6. Simulating short words by long words",
+        "page": 145
+      },
+      {
+        "level": 2,
+        "title": "4.7. Direct simulation",
+        "page": 152
+      },
+      {
+        "level": 2,
+        "title": "4.8. Evaluating the compressed network by plans",
+        "page": 155
+      },
+      {
+        "level": 2,
+        "title": "4.9. Indexing the terms of the expansion",
+        "page": 160
+      },
+      {
+        "level": 2,
+        "title": "4.10. A recursive description of the tables",
+        "page": 166
+      },
+      {
+        "level": 2,
+        "title": "4.11. Plans of tasks",
+        "page": 176
+      },
+      {
+        "level": 2,
+        "title": "4.12. Global and local reports",
+        "page": 184
+      },
+      {
+        "level": 2,
+        "title": "4.13. Stages of compression",
+        "page": 192
+      },
+      {
+        "level": 2,
+        "title": "4.14. Compression of a trivalent stage",
+        "page": 195
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 4",
+        "page": 203
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 4",
+        "page": 206
+      },
+      {
+        "level": 1,
+        "title": "Chapter 5. Routing a permutation",
+        "page": 208
+      },
+      {
+        "level": 2,
+        "title": "5.1. Tagged permutations and routing stages",
+        "page": 208
+      },
+      {
+        "level": 2,
+        "title": "5.2. Local realisability by modular pseudometrics",
+        "page": 214
+      },
+      {
+        "level": 2,
+        "title": "5.3. Rigidity of long columns",
+        "page": 220
+      },
+      {
+        "level": 2,
+        "title": "5.4. Reducing the distances by probes",
+        "page": 224
+      },
+      {
+        "level": 2,
+        "title": "5.5. Subroutines and colour strings",
+        "page": 228
+      },
+      {
+        "level": 2,
+        "title": "5.6. Computing the routing and the probe selection",
+        "page": 233
+      },
+      {
+        "level": 2,
+        "title": "5.7. Duality and local substitution rules",
+        "page": 240
+      },
+      {
+        "level": 2,
+        "title": "5.8. Powers of templates and truncation",
+        "page": 245
+      },
+      {
+        "level": 2,
+        "title": "5.9. Routing terms and allocations",
+        "page": 250
+      },
+      {
+        "level": 2,
+        "title": "5.10. Rounds and the expansion tree",
+        "page": 255
+      },
+      {
+        "level": 2,
+        "title": "5.11. Adding probes",
+        "page": 260
+      },
+      {
+        "level": 2,
+        "title": "5.12. Expansion for a fixed permutation",
+        "page": 264
+      },
+      {
+        "level": 2,
+        "title": "5.13. Grouping the terms by data vectors",
+        "page": 269
+      },
+      {
+        "level": 2,
+        "title": "5.14. A switching network for the transports",
+        "page": 275
+      },
+      {
+        "level": 2,
+        "title": "5.15. Sorting with calls of small address length",
+        "page": 280
+      },
+      {
+        "level": 2,
+        "title": "5.16. The local maps as string operations",
+        "page": 292
+      },
+      {
+        "level": 2,
+        "title": "5.17. Circuits for the local maps",
+        "page": 298
+      },
+      {
+        "level": 2,
+        "title": "5.18. Computing the settings",
+        "page": 304
+      },
+      {
+        "level": 2,
+        "title": "5.19. Reducing the address length once",
+        "page": 312
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 5",
+        "page": 321
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 5",
+        "page": 323
+      },
+      {
+        "level": 1,
+        "title": "Chapter 6. The modular plane",
+        "page": 324
+      },
+      {
+        "level": 2,
+        "title": "6.1. Iterating the reduction of the address length",
+        "page": 324
+      },
+      {
+        "level": 2,
+        "title": "6.2. Compaction of active calls",
+        "page": 326
+      },
+      {
+        "level": 2,
+        "title": "6.3. The splice of catalyst rails",
+        "page": 328
+      },
+      {
+        "level": 2,
+        "title": "6.4. Address lengths and volume bounds",
+        "page": 332
+      },
+      {
+        "level": 2,
+        "title": "6.5. One level of the descent",
+        "page": 334
+      },
+      {
+        "level": 2,
+        "title": "6.6. A rearrangeable network",
+        "page": 343
+      },
+      {
+        "level": 2,
+        "title": "6.7. The iterated descent",
+        "page": 345
+      },
+      {
+        "level": 2,
+        "title": "6.8. The elementary factor and the controller",
+        "page": 348
+      },
+      {
+        "level": 2,
+        "title": "6.9. A network that permutes intervals",
+        "page": 351
+      },
+      {
+        "level": 2,
+        "title": "6.10. Two approximations for every controller",
+        "page": 361
+      },
+      {
+        "level": 2,
+        "title": "6.11. Executing a plan on the copies of the elementary factor",
+        "page": 369
+      },
+      {
+        "level": 2,
+        "title": "6.12. Verifying the runs of the controller",
+        "page": 376
+      },
+      {
+        "level": 2,
+        "title": "6.13. The diagonal argument and the modular plane",
+        "page": 386
+      },
+      {
+        "level": 2,
+        "title": "Problems on Chapter 6",
+        "page": 390
+      },
+      {
+        "level": 2,
+        "title": "Notes on Chapter 6",
+        "page": 392
+      },
+      {
+        "level": 1,
+        "title": "Solutions",
+        "page": 393
+      },
+      {
+        "level": 2,
+        "title": "Chapter 1. Preliminaries",
+        "page": 393
+      },
+      {
+        "level": 2,
+        "title": "Chapter 2. Squares and costs on a line",
+        "page": 395
+      },
+      {
+        "level": 2,
+        "title": "Chapter 3. Compression on the line",
+        "page": 397
+      },
+      {
+        "level": 2,
+        "title": "Chapter 4. Computing the compressed network",
+        "page": 407
+      },
+      {
+        "level": 2,
+        "title": "Chapter 5. Routing a permutation",
+        "page": 413
+      },
+      {
+        "level": 2,
+        "title": "Chapter 6. The modular plane",
+        "page": 417
+      },
+      {
+        "level": 1,
+        "title": "Bibliography",
+        "page": 420
+      },
+      {
+        "level": 1,
+        "title": "Index",
+        "page": 421
+      }
+    ],
+    "labels": [
+      "i",
+      "ii",
+      "iii",
+      "iv",
+      "v",
+      "vi",
+      "vii",
+      "viii",
+      "ix",
+      "x",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30",
+      "31",
+      "32",
+      "33",
+      "34",
+      "35",
+      "36",
+      "37",
+      "38",
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "49",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "58",
+      "59",
+      "60",
+      "61",
+      "62",
+      "63",
+      "64",
+      "65",
+      "66",
+      "67",
+      "68",
+      "69",
+      "70",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81",
+      "82",
+      "83",
+      "84",
+      "85",
+      "86",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "93",
+      "94",
+      "95",
+      "96",
+      "97",
+      "98",
+      "99",
+      "100",
+      "101",
+      "102",
+      "103",
+      "104",
+      "105",
+      "106",
+      "107",
+      "108",
+      "109",
+      "110",
+      "111",
+      "112",
+      "113",
+      "114",
+      "115",
+      "116",
+      "117",
+      "118",
+      "119",
+      "120",
+      "121",
+      "122",
+      "123",
+      "124",
+      "125",
+      "126",
+      "127",
+      "128",
+      "129",
+      "130",
+      "131",
+      "132",
+      "133",
+      "134",
+      "135",
+      "136",
+      "137",
+      "138",
+      "139",
+      "140",
+      "141",
+      "142",
+      "143",
+      "144",
+      "145",
+      "146",
+      "147",
+      "148",
+      "149",
+      "150",
+      "151",
+      "152",
+      "153",
+      "154",
+      "155",
+      "156",
+      "157",
+      "158",
+      "159",
+      "160",
+      "161",
+      "162",
+      "163",
+      "164",
+      "165",
+      "166",
+      "167",
+      "168",
+      "169",
+      "170",
+      "171",
+      "172",
+      "173",
+      "174",
+      "175",
+      "176",
+      "177",
+      "178",
+      "179",
+      "180",
+      "181",
+      "182",
+      "183",
+      "184",
+      "185",
+      "186",
+      "187",
+      "188",
+      "189",
+      "190",
+      "191",
+      "192",
+      "193",
+      "194",
+      "195",
+      "196",
+      "197",
+      "198",
+      "199",
+      "200",
+      "201",
+      "202",
+      "203",
+      "204",
+      "205",
+      "206",
+      "207",
+      "208",
+      "209",
+      "210",
+      "211",
+      "212",
+      "213",
+      "214",
+      "215",
+      "216",
+      "217",
+      "218",
+      "219",
+      "220",
+      "221",
+      "222",
+      "223",
+      "224",
+      "225",
+      "226",
+      "227",
+      "228",
+      "229",
+      "230",
+      "231",
+      "232",
+      "233",
+      "234",
+      "235",
+      "236",
+      "237",
+      "238",
+      "239",
+      "240",
+      "241",
+      "242",
+      "243",
+      "244",
+      "245",
+      "246",
+      "247",
+      "248",
+      "249",
+      "250",
+      "251",
+      "252",
+      "253",
+      "254",
+      "255",
+      "256",
+      "257",
+      "258",
+      "259",
+      "260",
+      "261",
+      "262",
+      "263",
+      "264",
+      "265",
+      "266",
+      "267",
+      "268",
+      "269",
+      "270",
+      "271",
+      "272",
+      "273",
+      "274",
+      "275",
+      "276",
+      "277",
+      "278",
+      "279",
+      "280",
+      "281",
+      "282",
+      "283",
+      "284",
+      "285",
+      "286",
+      "287",
+      "288",
+      "289",
+      "290",
+      "291",
+      "292",
+      "293",
+      "294",
+      "295",
+      "296",
+      "297",
+      "298",
+      "299",
+      "300",
+      "301",
+      "302",
+      "303",
+      "304",
+      "305",
+      "306",
+      "307",
+      "308",
+      "309",
+      "310",
+      "311",
+      "312",
+      "313",
+      "314",
+      "315",
+      "316",
+      "317",
+      "318",
+      "319",
+      "320",
+      "321",
+      "322",
+      "323",
+      "324",
+      "325",
+      "326",
+      "327",
+      "328",
+      "329",
+      "330",
+      "331",
+      "332",
+      "333",
+      "334",
+      "335",
+      "336",
+      "337",
+      "338",
+      "339",
+      "340",
+      "341",
+      "342",
+      "343",
+      "344",
+      "345",
+      "346",
+      "347",
+      "348",
+      "349",
+      "350",
+      "351",
+      "352",
+      "353",
+      "354",
+      "355",
+      "356",
+      "357",
+      "358",
+      "359",
+      "360",
+      "361",
+      "362",
+      "363",
+      "364",
+      "365",
+      "366",
+      "367",
+      "368",
+      "369",
+      "370",
+      "371",
+      "372",
+      "373",
+      "374",
+      "375",
+      "376",
+      "377",
+      "378",
+      "379",
+      "380",
+      "381",
+      "382",
+      "383",
+      "384",
+      "385",
+      "386",
+      "387",
+      "388",
+      "389",
+      "390",
+      "391",
+      "392",
+      "393",
+      "394",
+      "395",
+      "396",
+      "397",
+      "398",
+      "399",
+      "400",
+      "401",
+      "402",
+      "403",
+      "404",
+      "405",
+      "406",
+      "407",
+      "408",
+      "409",
+      "410",
+      "411",
+      "412",
+      "413",
+      "414",
+      "415"
+    ]
+  }
+]
