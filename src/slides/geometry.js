@@ -1,0 +1,414 @@
+const { sin, cos, PI } = Math
+const range = (n) => Array.from({ length: n }, (_, i) => i)
+const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t)
+const five = range(5)
+export function model(f, scene, id) {
+  const { phase: p, wave: u, cube, rod, ball, sheet } = f
+  const a = []
+  if (['slice', 'fiber', 'entry', 'unit', 'flatten'].includes(scene)) {
+    const gap = 0.45 + 0.68 * u
+    for (const k of five)
+      for (const j of five)
+        for (const i of five) {
+          const slice = k === 2,
+            fiber = slice && j === 4
+          const pos = [i - 2, k - 2 + Math.sign(k - 2) * gap, j - 2]
+          let color = 'pale',
+            alpha = 1
+          if (scene === 'slice') {
+            if (slice) {
+              pos[0] += 0.45 + 0.84 * u
+              pos[2] -= 0.28 * u
+              color = 'blue'
+            }
+            if (slice && i === 4 && j === 2) {
+              color = 'amber'
+              a[2] = pos
+            }
+            if (slice && !i && j === 4) a[0] = pos
+            if (k === 4 && i === 4 && !j) a[1] = pos
+          } else if (scene === 'fiber') {
+            if (fiber) {
+              color = 'blue'
+              pos[2] += 1 + u
+            }
+            if (j === 4 && !fiber) color = 'sky'
+            if (fiber && !i) a[0] = pos
+            if (k === 4 && i === 4 && j === 4) a[1] = pos
+            if (fiber && i === 4) {
+              a[2] = pos
+              color = 'amber'
+            }
+          } else if (scene === 'entry') {
+            if (slice && j === 2) {
+              color = 'blue'
+              pos[0] += 0.6 * u
+            } else if (i === 4 || slice) color = 'sky'
+            if (!(slice && j === 2)) alpha = 0.28
+            if (slice && j === 2 && !i) a[0] = pos
+            if (slice && i === 4 && !j) a[1] = pos
+            if (slice && i === 4 && j === 2) {
+              a[2] = pos
+              color = 'amber'
+            }
+          } else if (scene === 'unit') {
+            pos[1] = k - 2
+            if (i === j && j === k) {
+              color = i === 4 ? 'amber' : 'blue'
+              pos[1] += 0.18 * sin(p - i)
+            } else alpha = 0.11
+            if (!i && !j && !k) a[0] = pos
+            if (i === j && j === k && k === 3) a[1] = pos
+            if (i === 4 && j === 4 && k === 4) a[2] = pos
+          } else {
+            const q = 0.5 - 0.5 * cos(p)
+            const flat = [(i + 5 * j - 12) * 0.32, (k - 2) * 0.5, 0]
+            const v = mix(pos, flat, q)
+            cube(v, slice && j === 4 && i === 4 ? 'amber' : slice ? 'blue' : 'pale', 0.85 - 0.56 * q)
+            if (!i && slice && !j) a[0] = v
+            if (i === 4 && j === 4 && k === 4) a[1] = v
+            if (i === 4 && j === 4 && slice) a[2] = v
+            continue
+          }
+          cube(pos, color, 0.905, alpha)
+        }
+    return a
+  }
+  if (scene === 'diagonal' || scene === 'powers') {
+    const entries = scene === 'diagonal' ? [6, 10, 15] : [1, 'p', 'p', 'p²']
+    const n = entries.length
+    for (const i of range(n))
+      for (const j of range(n)) {
+        const step = 5.7 / n
+        const pos = [(j - (n - 1) / 2) * step, i === j ? 0.22 + 0.62 * u : 0, (i - (n - 1) / 2) * step]
+        cube(
+          pos,
+          i !== j ? 'pale' : i === n - 1 ? 'amber' : 'blue',
+          step * 0.92,
+          1,
+          i === j ? entries[i] : 0,
+        )
+        if (i === j) {
+          if (!i) a[0] = pos
+          if (i === 1) a[1] = pos
+          if (i === n - 1) a[2] = pos
+        }
+      }
+    return a
+  }
+  if (
+    ['matrix', 'identity', 'outer', 'block', 'crop', 'table', 'sparse', 'round', 'sort'].includes(scene)
+  ) {
+    const n = scene === 'block' ? 6 : 5
+    for (const i of range(n))
+      for (const j of range(n)) {
+        const r = i - (n - 1) / 2,
+          c = j - (n - 1) / 2
+        let v = [c * 1.19, 0, r * 1.19],
+          color = 'pale'
+        let glyph = null
+        let left = i === 2 && !j,
+          right = !i && j === 3,
+          end = i === 2 && j === 3
+        if (scene === 'matrix') {
+          if (i === 2 || j === 3) {
+            color = i === 2 ? 'blue' : 'sky'
+            v[1] += 0.35 * u
+          }
+          if (end) v[1] += 0.4
+        } else if (scene === 'identity') {
+          glyph = i === j ? 1 : 0
+          if (i === j) {
+            color = 'blue'
+            v[1] += 0.65 + 0.38 * cos(p - 0.6 * i)
+          }
+          left = i === 3 && !j
+          right = i === 1 && j === 1
+          end = i === 4 && j === 4
+        } else if (scene === 'outer') {
+          glyph = !i && !j ? '×' : i * j || i || j
+          if (!j || !i) color = !j ? 'blue' : 'sky'
+          if (i && j) {
+            v[1] = i * j * (0.05 + 0.05 * u)
+            color = 'blue'
+          }
+          left = i === 4 && !j
+          right = !i && j === 4
+          end = i === 4 && j === 4
+        } else if (scene === 'crop' || scene === 'block') {
+          const b = scene === 'block'
+          if (b) {
+            v[0] += 0.25 * Math.sign(c)
+            v[2] += 0.25 * Math.sign(r)
+          }
+          if (i >= n - 3 && j >= n - 3) {
+            v[1] = 0.5 + 1.2 * u
+            color = 'blue'
+          } else if (b && i < 3 && j >= 3) color = 'sky'
+          left = i === n - 1 && j === n - 3
+          right = !i && j === n - 1
+          end = i === n - 1 && j === n - 1
+        } else {
+          if (scene === 'sparse') {
+            const active = (j + 2 * i) % 5 === 0 || i === j
+            if (active) {
+              color = 'blue'
+              v[1] = 0.35 + 0.33 * cos(p + 0.8 * i)
+            }
+            glyph = active ? (id === 'ii-sparse-transitions' && i !== 0 ? '½' : 1) : 0
+            left = i === 3 && j === 3
+            right = i === 0 && j === 4
+            end = i === 4 && j === 2
+          } else if ((j + 2 * i) % 5 === 0 || i === j) {
+            color = 'blue'
+            v[1] = 0.35 + 0.33 * cos(p + 0.8 * i)
+          }
+          if (scene === 'sort') {
+            const bit = [1, 0, 0, 1, 0][j]
+            const target = [3, 0, 1, 4, 2][j]
+            glyph = bit
+            v[0] = mix([v[0]], [(target - 2) * 1.19], u)[0]
+            v[1] = bit * 1.55 * Math.sin(PI * u)
+            color = bit ? 'amber' : 'blue'
+            left = i === 4 && j === 1
+            right = !i && j === 4
+            end = i === 3 && j === 3
+          }
+          if (scene === 'round') v[1] = 0.15 * i + 0.2 * u
+        }
+        if (left) a[0] = v
+        if (right) a[1] = v
+        if (end) {
+          a[2] = v
+          color = 'amber'
+        }
+        cube(v, color, n === 6 ? 1.02 : 1.07, 1, glyph)
+      }
+    return a
+  }
+  if (scene === 'directions') {
+    const o = [0, 0, 0],
+      l = [-2.7, 1.1, -1.6],
+      r = [2.7, 0.9, 0.9]
+    const q = mix(o, l, 0.42 + 0.54 * u)
+    rod(
+      l,
+      l.map((v) => -v),
+      'blue',
+      0.045,
+    )
+    rod(
+      r,
+      r.map((v) => -v),
+      'amber',
+      0.045,
+    )
+    ball(o, 'ink', 0.15)
+    return [ball(l, 'blue', 0.22), ball(q, 'ink', 0.22), ball(r, 'amber', 0.22)]
+  }
+  if (scene === 'rank' || scene === 'project') {
+    const project = scene === 'project'
+    // In the projection scene the vertical axis is the constant-vector direction.
+    const o = project ? [1, -1, 0] : [0, -2.15, 1]
+    const b = project ? [-3.55, -1, -2.5] : [-3, 0.8, -0.95]
+    const c = project ? [3.55, -1, 2.5] : [3, 0.35, -0.8]
+    const grid = project
+      ? [[-3.55, -1, 2.5], b, [3.55, -1, -2.5], c]
+      : [o, b, b.map((v, i) => v + c[i] - o[i]), c]
+    const [g0, g1, g2, g3] = grid
+    const q = project ? [-2, -1, 0.5] : mix(o, b, 0.55 + 0.42 * u)
+    const r = project ? [1, 1.4 + 1.2 * u, 0] : mix(o, c, 0.95 - 0.35 * u)
+    const z = q.map((v, i) => v + r[i] - o[i])
+    sheet(grid)
+    for (const i of range(9)) {
+      rod(mix(g0, g1, i / 8), mix(g3, g2, i / 8), 'sky', 0.009)
+      rod(mix(g0, g3, i / 8), mix(g1, g2, i / 8), 'sky', 0.009)
+    }
+    for (const [i, t] of [q, z, r].entries()) {
+      const color = ['blue', 'ink', 'amber'][i]
+      rod(o, t, color, 0.075)
+      ball(t, color, 0.2)
+    }
+    rod(q, z, 'ink', 0.023, true)
+    rod(r, z, 'ink', 0.023, true)
+    ball(o, 'ink', 0.18)
+    return [q, z, r]
+  }
+  return graph(f, scene, id)
+}
+
+function graph(f, scene, id) {
+  const { phase: p, wave: u, ball, rod, sheet, cube } = f
+  const L = [-3, -0.85, 1],
+    H = [0.55, 2.5, -1],
+    R = [3, -1.1, 0.5],
+    O = [0, 0, 0]
+  const travel = (a, b, j = 0, c = 'blue') => ball(mix(a, b, (p / (2 * PI) + j) % 1), c, 0.115)
+  function wire(a, b, c = 'blue', j = 0, animate = true) {
+    rod(a, b, c, 0.065)
+    if (animate) travel(a, b, j, c)
+  }
+  function pins(a, b, c) {
+    return [ball(a, 'blue', 0.34), ball(b, 'ink', 0.34), ball(c, 'amber', 0.34)]
+  }
+  if (['triangle', 'mid', 'plane', 'cut', 'cycle', 'hex', 'square', 'sphere'].includes(scene)) {
+    const n = { cycle: 5, hex: 6, square: 4, sphere: 8 }[scene] || 3
+    const nodes =
+      n === 3
+        ? [L, H, R]
+        : range(n).map((i) => {
+            const t = (2 * PI * i) / n + (n === 4 ? PI / 4 : 0)
+            return [3.15 * cos(t), 3.15 * sin(t) * 0.81, -3.15 * sin(t) * 0.586]
+          })
+    if (scene === 'cut' || scene === 'plane')
+      sheet([
+        [-3.9, -1.55, -3],
+        [3.9, -1.55, -3],
+        [3.9, -1.55, 3],
+        [-3.9, -1.55, 3],
+      ])
+    if (scene === 'cut') {
+      const x = 0.88 + u
+      sheet([
+        [x, -2, -2],
+        [x, 3, -2],
+        [x, 3, 2],
+        [x, -2, 2],
+      ])
+    } else if (n === 3 || scene === 'square') sheet(nodes)
+    nodes.forEach((v, i) => {
+      const b = nodes[(i + 1) % n]
+      wire(v, b, ['blue', 'sky', 'amber'][i % 3], i / n)
+      ball(v, 'sky', 0.255)
+      if (scene === 'sphere' || scene === 'hex') rod(v, nodes[(i + Math.floor(n / 2)) % n], 'sky', 0.035)
+    })
+    if (scene === 'mid') {
+      const m = mix(L, R, 0.5)
+      wire(H, m, 'ink')
+      return pins(L, H, m)
+    }
+    if (scene === 'square') {
+      rod(nodes[0], nodes[2], 'sky', 0.035, true)
+      rod(nodes[1], nodes[3], 'sky', 0.035, true)
+      return pins(nodes[2], nodes[1], nodes[0])
+    }
+    if (n === 3) return pins(L, H, R)
+    return pins(nodes[Math.floor(n / 2)], nodes[Math.floor(n / 4)], nodes[n - 1])
+  }
+  if (['line', 'parallel', 'chain', 'steps', 'curve', 'probe'].includes(scene)) {
+    const row = range(7).map((i) => [
+      i - 3,
+      scene === 'steps' ? Math.floor(i / 2) - 1.5 : scene === 'curve' ? 1.65 * sin((i * PI) / 6) : 0,
+      1.5 - i * 0.5,
+    ])
+    if (id === 'i-an-interior-site') row[3] = mix(row[0], row[6], 0.36 + 0.28 * u)
+    row.forEach((v, i) => {
+      ball(v, 'sky', 0.17)
+      if (i) wire(row[i - 1], v, 'blue', i / 6)
+    })
+    if (scene === 'parallel' || scene === 'probe') {
+      const row2 = row.map(([x, y, z]) => [x, y + 1.9, z - 1])
+      row2.forEach((v, i) => {
+        ball(v, 'sky', 0.17)
+        if (i) wire(row2[i - 1], v, 'ink', i / 6)
+      })
+      if (scene === 'probe') {
+        wire(row[0], row2[3], 'ink')
+        wire(row2[3], row[6], 'amber')
+      } else wire(row[3], row2[3], 'amber')
+      return pins(row[0], row2[3], row[6])
+    }
+    return pins(row[0], row[3], row[6])
+  }
+  if (['fork', 'mix', 'split', 'tree', 'network', 'lattice'].includes(scene)) {
+    if (scene === 'tree' || scene === 'network' || scene === 'lattice') {
+      const rows = scene === 'tree' ? [4, 2, 1] : [4, 4, 4]
+      const nodes = rows.map((n, j) =>
+        range(n).map((i) => [
+          ((i - (n - 1) / 2) * 6) / n,
+          2 * j - 2,
+          scene === 'lattice' ? 1 - j : ((i % 2) - 0.5) * 1.7,
+        ]),
+      )
+      nodes.forEach((row, j) =>
+        row.forEach((v, i) => {
+          ball(v, 'sky', 0.25)
+          if (j) {
+            const prev = nodes[j - 1],
+              tree = scene === 'tree'
+            wire(prev[tree ? 2 * i : i], v, 'blue', i * 0.25)
+            if (tree || (scene === 'network' && i < 3 && id !== 'ii-independent-components'))
+              wire(prev[tree ? 2 * i + 1 : i + 1], v, 'sky', j * 0.25)
+          }
+          if (scene === 'lattice' && i) wire(row[i - 1], v, 'sky', i * 0.25)
+        }),
+      )
+      return pins(nodes[0][0], nodes[2].at(-1), nodes[0].at(-1))
+    }
+    if (scene === 'mix') {
+      const l = [-2.6, -1.5, 0.5],
+        h = [-1.65, 2.4, -1],
+        r = [3, 0, 0]
+      rod(l, O, 'blue')
+      rod(h, O, 'ink')
+      rod(O, r, 'amber')
+      const t = p / PI
+      if (t <= 1) {
+        ball(mix(l, O, t), 'blue', 0.24)
+        ball(mix(h, O, t), 'ink', 0.24)
+      } else ball(mix(O, r, t - 1), 'amber', 0.35)
+      return pins(l, h, r)
+    }
+    if (scene === 'split') {
+      wire(R, O, 'amber')
+      wire(O, H, 'ink')
+      wire(O, L, 'blue')
+    } else {
+      wire(L, O, 'blue')
+      wire(H, O, 'ink')
+      wire(O, R, 'amber')
+    }
+    cube(O, scene === 'mix' ? 'sky' : 'blue', 1)
+    return pins(L, H, R)
+  }
+  if (['swap', 'rails', 'paths', 'flow'].includes(scene)) {
+    const pair = ['ii-compare-and-swap', 'ii-switch-settings'].includes(id)
+    const rows = pair
+      ? [
+          [
+            [-3, 1.25, 0],
+            [3, -1.25, 0],
+          ],
+          [
+            [-3, -1.25, 0],
+            [3, 1.25, 0],
+          ],
+        ]
+      : range(5).map((i) => [
+          [-3, 2 - i, 0],
+          [3, scene === 'swap' ? i - 2 : 2 - i, 0],
+        ])
+    for (const [i, [l, r]] of rows.entries()) {
+      const c = (pair ? i === 0 : scene === 'swap' ? i === 0 : i === 4)
+        ? 'amber'
+        : i === 1
+          ? 'ink'
+          : 'blue'
+      const path = (t) =>
+        mix(l, r, t).map((v, j) =>
+          j === 2 ? v + sin(PI * t) * (i - 2) * (scene === 'paths' ? 1.3 : 0.65) : v,
+        )
+      for (const j of range(16)) rod(path(j / 16), path((j + 1) / 16), c, 0.04)
+      cube(l, c, 0.45)
+      cube(r, c, 0.45)
+      ball(path((p / (2 * PI) + i * 0.12) % 1), c, 0.19)
+    }
+    if (pair) return [rows[1][0], rows[1][1], rows[0][1]]
+    return [
+      rows[scene === 'swap' ? 0 : 4][0],
+      rows[scene === 'swap' ? 4 : 0][1],
+      rows[scene === 'swap' ? 0 : 4][1],
+    ]
+  }
+  throw Error('Unknown geometry ' + scene)
+}

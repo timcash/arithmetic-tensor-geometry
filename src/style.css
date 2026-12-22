@@ -791,3 +791,8 @@ mark {
     font-size: 27px;
   }
 }
+.back-slides {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}

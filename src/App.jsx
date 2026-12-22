@@ -1,5 +1,7 @@
+import Deck from './slides/Deck'
 import { useEffect, useState, Suspense, lazy } from 'react'
 import {
+  Presentation,
   Search,
   Bookmark,
   Moon,
@@ -95,7 +97,7 @@ function Home({ dark, open }) {
   )
 }
 
-export default function App() {
+function LibraryApp() {
   const [dark, setDark] = useState(() => stored('dark', false))
   const [route, setRoute] = useState(locationPage)
   const [panel, open] = useState(null)
@@ -138,9 +140,17 @@ export default function App() {
     <>
       <header>
         <nav className="wrap">
-          <a className="brand" href="#" aria-label="ATG home">
+          <a className="brand" href="#/library" aria-label="Book library">
             <img src="/mark.svg" alt="" />
             ATG
+          </a>
+          <a
+            className="back-slides"
+            href={'#/slides/' + (sessionStorage.getItem('atg-slide') || '')}
+            aria-label="Return to slides"
+          >
+            <Presentation size={18} />
+            <span>Slides</span>
           </a>
           <button onClick={() => open('Search')} aria-label="Search">
             <Search />
@@ -173,4 +183,14 @@ export default function App() {
       )}
     </>
   )
+}
+
+export default function App() {
+  const [hash, setHash] = useState(location.hash)
+  useEffect(() => {
+    const onHash = () => setHash(location.hash)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  return hash.startsWith('#/library') || hash.startsWith('#/volume/') ? <LibraryApp /> : <Deck />
 }
