@@ -7,14 +7,14 @@ i-matrix-rank|[1:w]=[0]+[2]|The first column gives one direction.|The sum lies i
 i-removing-the-mean|[0:Px]=[1]-[2]|The projection lies in a plane through the origin.|The original vector extends above the plane.|Subtract the mean from every coordinate.
 i-cyclic-differences|([0])+([1])+([2])=0|Take the difference along the first edge.|The second difference cancels the middle value.|Closing the triangle cancels every term.
 i-matrix-restriction|[2]=[0:A][1][0:B^\top]|Two selection matrices choose rows and columns.|Start with all entries of the input matrix.|The chosen rows and columns form a smaller block.
-i-tensor-slices|[1:T]\to[0]\to[2]|Fix the third index to expose a matrix.|The full tensor contains five such layers.|Two more indices locate a number in that layer.
-i-tensor-fibers|[0]=(T_{[2:i],[1:5],3})_{[2:i=1]}^{[2:5]}|Fix two indices to pull out a fiber.|The second index selects row five.|Vary the first index to visit all five entries.
-i-a-single-entry|[2:T]_{5,[0:3],[1:3]}\in\mathbb{R}|Choose the middle row in the layer.|Select the third layer of the stack.|Column five completes the address of one scalar.
+i-tensor-slices|[1:T]\to[0]\to[2]|Fix the third index to expose a matrix.|The full tensor contains five such layers.|In layer three, column five of row three holds 65.
+i-tensor-fibers|[0]=(T_{[2:i],[1:5],3})_{[2:i=1]}^{[2:5]}|Fix two indices to pull out a fiber.|Each layer has a fifth row. Keep the one in layer three.|Step across the fiber from 71 to 75.
+i-a-single-entry|[2:T]_{5,[0:3],[1:3]}\in\mathbb{R}|Choose the middle row in the layer.|Select the third layer of the stack.|Column five brings us back to 65.
 i-tensor-products|([0])_{ij}^{\rm block}=[2:a_{ij}][1]|The product arranges smaller matrices in blocks.|Each block uses the same matrix as its pattern.|One entry of the first matrix scales a whole block.
 i-the-unit-tensor|[1]=\sum_{[0:i=1]}^5 e_i^{\otimes 3},\quad [2]|Only triples of equal indices survive.|Five basis tensors form the diagonal.|At the final diagonal position the value is one.
 i-flattening|[2:M]_{[1:k],[0:(i,j)]}=[2:T_{ijk}]|Pair two indices to address one of 25 columns.|Each layer becomes a row in the matrix.|Reshaping preserves all 125 entries.
-i-bilinear-products|[2:f]([0],[1])=[2:ab]|Double the first input and the product doubles.|With the first input fixed, the second scales the result.|Multiplication is linear in each input separately.
-i-the-middle-coefficient|[2:\operatorname{coeff}_z](fg)=[0]+[1]|For f = a + bz and g = c + dz, pair a with dz.|The other pairing also contributes one power of z.|Add both contributions for the middle coefficient.
+i-bilinear-products|[2:f]([0],[1])=[2:ab]|Start with two as the first factor.|Multiply it by three, the second factor.|Two times three gives six. Doubling either input doubles that product.
+i-the-middle-coefficient|[2:\operatorname{coeff}_z](fg)=[0]+[1]|In (a + bz)(c + dz), reuse two times three for the first term.|The other pairing contributes one times four.|Add both contributions for the middle coefficient.
 i-graph-tensors|[0]\otimes[1]\otimes[2]|The first site records two incident indices.|The next site shares one of them.|The last site closes the cycle of shared indices.
 i-a-graph-cut|r_{[0]\mid[2]}=[1]|Group the two sites on one side of the cut.|Multiply the dimensions of the crossing wires.|The remaining site forms the other side.
 i-tensor-powers|[0]\colon\ [1]\mapsto[2]|Take two copies of the same tensor.|Each site has a choice of d indices per copy.|Pair the choices to square the local dimension.

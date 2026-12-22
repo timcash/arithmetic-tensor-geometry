@@ -131,7 +131,7 @@ export default function Deck() {
       const progress = map ? index + 1 : index + state.progress
       fill.style.transform = 'scaleX(' + progress / slides.length + ')'
       if (map) {
-        // Move the camera from the full scene into the card's position on the map.
+        // Move the camera from the full scene into the station's position on the map.
         const node = graph.nodes[state.index]
         const dx = (node.x / graph.width - 0.5) * 94
         const dy = (node.y / graph.height) * 84 - 47

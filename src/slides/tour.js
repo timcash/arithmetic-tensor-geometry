@@ -2,8 +2,8 @@ import { groupKey } from './groups.js'
 import { slides } from './catalog.js'
 
 export const SLIDE_MS = 9000
-export const MAP_MS = 3200
-export const ZOOM_MS = 850
+export const MAP_MS = 5100
+export const ZOOM_MS = 1050
 export const wrap = (i) => (i + slides.length) % slides.length
 export const boundary = (i) => groupKey(slides[i]) !== groupKey(slides[wrap(i + 1)])
 

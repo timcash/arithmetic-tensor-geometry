@@ -6,6 +6,8 @@ import { atTime, boundary, wrap, SLIDE_MS, MAP_MS } from '../src/slides/tour.js'
 import { layout } from '../src/slides/curriculum.js'
 import { groupKey, chapters } from '../src/slides/groups.js'
 import { geometry, compose } from '../src/slides/compose.js'
+import { examples, substitution } from '../src/slides/examples.js'
+import { entry, drawContents } from '../src/slides/contents.js'
 import { cue } from '../src/slides/cues.js'
 import { colors } from '../src/slides/colors.js'
 import { frame } from '../src/slides/paint.js'
@@ -38,9 +40,18 @@ test('nine seconds per concept, one zoom per topic, then playback wraps', () => 
     }
 })
 
-test('all map layouts are connected DAGs with one title and symbol per slide', () => {
+test('all subway layouts have separated stops, connected routes and the same DAG', () => {
   for (const count of [2, 3, 4]) {
-    const { nodes, edges, sections, width, height, cardWidth, cardHeight } = layout(count)
+    const { nodes, edges, sections, width, height, headings, tracks } = layout(count)
+    assert.equal(headings.length, 8)
+    assert.equal(sections.length, 36)
+    assert.ok(tracks.every((t) => t.path && !/NaN|undefined/.test(t.path)))
+    for (const stop of [...sections, ...nodes]) {
+      assert.ok(
+        tracks.some((t) => t.path.startsWith('M ' + stop.x + ' ' + stop.y + ' ')) ||
+          stop.index === slides.length - 1,
+      )
+    }
     assert.deepEqual(
       nodes.map((n) => n.id),
       slides.map((s) => s.id),
@@ -56,12 +67,11 @@ test('all map layouts are connected DAGs with one title and symbol per slide', (
     for (const n of nodes) {
       assert.ok(n.title && n.symbol, n.id)
       const group = sections.find((s) => s.key === n.key)
-      assert.ok(n.y - cardHeight / 2 >= group.y && n.y + cardHeight / 2 <= group.y + group.h)
-      assert.ok(n.x - cardWidth / 2 >= group.x && n.x + cardWidth / 2 <= group.x + group.w)
-      assert.ok(n.x - cardWidth / 2 >= 0 && n.x + cardWidth / 2 <= width)
-      assert.ok(n.y - cardHeight / 2 >= 0 && n.y + cardHeight / 2 <= height)
-      for (const other of nodes.slice(n.index + 1)) {
-        assert.ok(Math.abs(n.x - other.x) >= cardWidth || Math.abs(n.y - other.y) >= cardHeight)
+      assert.equal(group.area, n.area)
+      assert.equal(group.lane, n.lane)
+      assert.ok(n.x >= 0 && n.x <= width && n.y >= 0 && n.y <= height)
+      for (const other of [...nodes.slice(n.index + 1), ...sections]) {
+        assert.ok(Math.hypot(n.x - other.x, n.y - other.y) > 12, n.id)
       }
     }
   }
@@ -79,6 +89,10 @@ test('each caption, equation and material highlight follows the same three-secon
     { get: (o, k) => o[k] ?? (() => {}) },
   )
   for (const [i, slide] of slides.entries()) {
+    const example = examples.get(slide.id)
+    assert.equal(example.values.length, 3, slide.id)
+    if (example.calculation)
+      katex.renderToString(substitution(slide.id, colors[2]), { throwOnError: true, strict: 'error' })
     const captions = new Set()
     for (const [focus, color] of colors.entries()) {
       const start = 3000 * focus
@@ -100,6 +114,7 @@ test('each caption, equation and material highlight follows the same three-secon
       const previous = i > 0 && !boundary(i - 1) ? geometry(slides[i - 1], 1) : null
       const pins = compose(f, previous, current, previous && focus === 0 ? 0.5 : 1)
       assert.ok(pins.flat().every(Number.isFinite), slide.id)
+      drawContents(ctx, f, current, pins, (focus + 0.5) / 3, focus, 1)
       assert.deepEqual([...seen], [color], slide.id + ' ' + focus)
     }
     assert.equal(captions.size, 3, slide.id)
@@ -134,5 +149,38 @@ test('projected camera stays fixed while each scene animates in a loop', () => {
     }
     assert.ok(frames[0] !== frames[1], s.id)
     assert.ok(frames[0] === frames[2], s.id)
+  }
+})
+
+test('tensor values stay at their original addresses through slicing and flattening', () => {
+  assert.equal(entry(5, 3, 3), 65)
+  assert.equal(entry(5, 5, 3), 75)
+  for (const s of slides.filter((s) => ['slice', 'fiber', 'entry', 'flatten'].includes(s.scene))) {
+    for (const t of [0, 0.11, 0.41, 0.75, 1]) {
+      const { parts, anchors } = geometry(s, t)
+      assert.deepEqual(
+        parts.cube.map((c) => c[4]),
+        Array.from({ length: 125 }, (_, i) => i + 1),
+      )
+      const cell = parts.cube.find((c) => c[0] === anchors[2])
+      assert.equal(cell[4], Number(examples.get(s.id).values[2]))
+    }
+  }
+})
+
+test('the product follows a continuous path to the next sum', () => {
+  const from = geometry(
+    slides.find((s) => s.id === 'i-bilinear-products'),
+    1,
+  )
+  const next = slides.find((s) => s.id === 'i-the-middle-coefficient')
+  const frame = { cube() {}, ball() {}, rod() {}, sheet() {}, flush() {} }
+  assert.equal(examples.get(from.slide.id).values[2], examples.get(next.id).values[0])
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const to = geometry(next, t * 0.1)
+    const pins = compose(frame, from, to, t)
+    if (t === 0) assert.deepEqual(pins[0], from.anchors[2])
+    if (t === 1) assert.deepEqual(pins[0], to.anchors[0])
+    assert.ok(Math.hypot(...pins[0].map((v, i) => v - pins[2][i])) > 1)
   }
 })

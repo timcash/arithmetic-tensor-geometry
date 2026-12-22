@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef } from 'react'
 import katex from 'katex'
 import { cue } from './cues'
+import { examples, substitution } from './examples.js'
 import { colors } from './colors'
 
 export default function Explanation({ slide, focus }) {
   const equation = useRef(null)
+  const calculation = substitution(slide.id, colors[2])
   const { caption, math } = cue(slide, focus, colors[focus])
   useLayoutEffect(() => {
     const box = equation.current
@@ -28,6 +30,19 @@ export default function Explanation({ slide, focus }) {
         />
       </div>
       <p key={focus}>{caption}</p>
+      {focus === 2 && calculation && (
+        <div
+          className="substitution"
+          style={{ animationDelay: examples.get(slide.id)?.operation ? '1.76s' : '0s' }}
+        >
+          <span>e.g.</span>
+          <span
+            dangerouslySetInnerHTML={{
+              __html: katex.renderToString(calculation, { throwOnError: false }),
+            }}
+          />
+        </div>
+      )}
     </div>
   )
 }

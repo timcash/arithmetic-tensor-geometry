@@ -59,85 +59,123 @@ const special = {
   'ii-six-distances': '√2',
   'ii-active-calls': 'V',
 }
-// On wide screens each volume gets two lanes. Taller displays stack chapters.
+// Major areas start at topic boundaries. The three layouts fold the same
+// continuous line back on itself, with alternate lanes running upwards.
+const areas = [
+  [0, 'Matrices & tensors', 'M'],
+  [4, 'Graphs & costs', 'G'],
+  [9, 'Modular geometry', 'Δ'],
+  [13, 'Arithmetic & sites', 'ℤ'],
+  [18, 'Metrics & wires', 'd'],
+  [23, 'Computation', 'ƒ'],
+  [27, 'Routing', 'π'],
+  [32, 'Reduction', 'Σ'],
+]
+
+function track(a, b) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y
+  const length = Math.min(Math.abs(dx), Math.abs(dy))
+  const x = Math.sign(dx) * length,
+    y = Math.sign(dy) * length
+  const midX = a.x + (dx - x) / 2,
+    midY = a.y + (dy - y) / 2
+  return ['M', a.x, a.y, 'L', midX, midY, 'l', x, y, 'L', b.x, b.y].join(' ')
+}
+function turn(a, b, top, height) {
+  const y = top ? 9 : height - 9
+  const r = Math.min(24, Math.abs(y - a.y), Math.abs(y - b.y))
+  return [
+    'M',
+    a.x,
+    a.y,
+    'V',
+    y + (top ? r : -r),
+    'l',
+    r,
+    top ? -r : r,
+    'H',
+    b.x - r,
+    'l',
+    r,
+    top ? r : -r,
+    'L',
+    b.x,
+    b.y,
+  ].join(' ')
+}
+
 export function layout(columns) {
-  const cuts = { 2: [0, 11, 17], 3: [0, 5, 13, 17], 4: [0, 4, 11, 15, 17] }[columns]
-  const lanes = cuts.slice(1).map((end, i) => chapters.slice(cuts[i], end))
+  const topics = chapters.flatMap((c) => c.groups)
+  const cuts = { 2: [0, 18], 3: [0, 13, 23], 4: [0, 9, 18, 27] }[columns]
+  const width = columns * 360,
+    height = columns === 4 ? 780 : columns === 3 ? 1060 : 1470
   const nodes = [],
     edges = [],
     headings = [],
-    sections = []
-  let prev = []
-  const column = 464,
-    rowStep = 62,
-    cardWidth = 204,
-    cardHeight = 44
-  const header = 66,
-    topic = 45
-  const rows = (c) => c.groups.reduce((sum, g) => sum + g.rows.length, 0)
-  const heights = lanes.map((groups) =>
-    groups.reduce((total, c) => total + header + rowStep * rows(c) + topic * c.groups.length, 0),
-  )
-  const height = Math.max(...heights) + 16
-  lanes.forEach((groups, lane) => {
-    const numRows = groups.reduce((n, c) => n + rows(c), 0)
-    const step = rowStep + (height - 16 - heights[lane]) / numRows
-    const center = column * (lane + 0.5)
-    let y = 8
-    for (const group of groups) {
-      headings.push({ x: center, y: y + 12, id: group.id, title: group.title })
-      y += header
-      for (const { key, title, rows } of group.groups) {
-        const top = y - 18
-        y += topic
-        sections.push({
-          key,
-          title,
-          x: center - 220,
-          y: top - 4,
-          w: 440,
-          h: (rows.length - 1) * step + 97,
-        })
-        rows.forEach((row, r) => {
-          const next = row.map((index, j) => {
-            const s = slides[index]
-
-            const x = center + (j - (row.length - 1) / 2) * 218
-            const node = {
-              x,
-              y,
-              lane,
-              index,
-              key,
-              id: s.id,
-              title: s.title,
-              symbol: special[s.id] || symbols[s.scene],
-            }
-            nodes.push(node)
-            return node
-          })
-          for (const [j, target] of next.entries()) {
-            const sources = r > 0 && prev.length === 2 && next.length === 2 ? [prev[j]] : prev
-            for (const source of sources) edges.push({ source, target, chapter: r === 0 })
-          }
-          prev = next
-          y += step
-        })
+    sections = [],
+    tracks = []
+  let previous = [],
+    area = -1
+  cuts.forEach((start, lane) => {
+    const end = cuts[lane + 1] ?? topics.length
+    const count = topics.slice(start, end).reduce((n, g) => n + g.rows.length + 1.23, 0)
+    const titles = areas.filter(([i]) => i >= start && i < end).length
+    const step = (height - 66) / (count + titles * 1.8)
+    const reverse = lane % 2 === 1
+    const center = 360 * (lane + 0.5)
+    let distance = 32
+    const y = () => (reverse ? height - distance : distance)
+    for (let t = start; t < end; t++) {
+      const topic = topics[t]
+      const { title, key, rows } = topic
+      const side = (t + lane) % 2 === 0 ? 1 : -1
+      const newArea = areas[area + 1]?.[0] === t
+      if (newArea) {
+        area++
+        distance += step * 0.64
+        headings.push({ x: center, y: y(), area, title: areas[area][1], symbol: areas[area][2] })
+        distance += step * 1.5
+      } else distance += step * 0.34
+      const bend = [-25, 10, 26, -8, 20, -20][t % 6]
+      const hub = { key, title, area, lane, x: center + bend, y: y(), side: bend > 0 ? -1 : 1 }
+      sections.push(hub)
+      for (const source of previous) {
+        const path = source.lane === lane ? track(source, hub) : turn(source, hub, !reverse, height)
+        tracks.push({ path, area, key })
       }
+      distance += step * 1.13
+      let last = [hub]
+      rows.forEach((row, r) => {
+        const next = row.map((index, j) => {
+          const slide = slides[index]
+          const offset = row.length === 2 ? (j === 0 ? -16 : 16) : 0
+          const x = center + Math.round(bend * 0.48) + offset
+          const node = {
+            x,
+            y: y(),
+            lane,
+            area,
+            index,
+            key,
+            id: slide.id,
+            title: slide.title,
+            symbol: special[slide.id] || symbols[slide.scene],
+            side: row.length === 2 ? (j === 0 ? -1 : 1) : side,
+          }
+          nodes.push(node)
+          const branches = last.length === 2 && row.length === 2 ? [last[j]] : last
+          for (const from of branches) tracks.push({ path: track(from, node), key, area })
+          const sources = r === 0 ? previous : branches
+          for (const source of sources) edges.push({ source, target: node })
+          return node
+        })
+        last = next
+        distance += step
+      })
+      previous = last
+      distance -= step * 0.24
     }
   })
-  const width = column * columns
-  for (const e of edges) {
-    const { source: a, target: b } = e
-    const y1 = a.y + cardHeight / 2,
-      y2 = b.y - cardHeight / 2
-    if (a.lane !== b.lane) {
-      const gutter = (a.lane + 1) * column
-      e.path = 'M' + a.x + ' ' + y1 + ' v9 H' + gutter + ' V5 H' + b.x + ' V' + y2
-    } else {
-      const m = (y1 + y2) / 2
-      e.path = 'M' + a.x + ' ' + y1 + ' C' + a.x + ' ' + m + ' ' + b.x + ' ' + m + ' ' + b.x + ' ' + y2
-    }
-  }
-  return { nodes, edges, headings, sections, width, height, cardWidth, cardHeight }
+  return { nodes, edges, headings, sections, tracks, width, height }
 }

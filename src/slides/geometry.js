@@ -406,11 +406,16 @@ function graph(f, scene, id) {
       rod(l, O, 'blue')
       rod(h, O, 'ink')
       rod(O, r, 'amber')
-      const t = (p / PI) % 2
-      if (t <= 1) {
-        ball(mix(l, O, t), 'blue', 0.24 * Math.min(1, t * 5))
-        ball(mix(h, O, t), 'ink', 0.24 * Math.min(1, t * 5))
-      } else ball(mix(O, r, t - 1), 'amber', 0.35 * Math.min(1, (2 - t) * 5))
+      // A moving highlight follows the operands into the sum.
+      const t = ((p / (2 * PI)) * 3) % 3
+      const stage = Math.min(2, Math.floor(t))
+      const [start, end] = [
+        [l, O],
+        [h, O],
+        [O, r],
+      ][stage]
+      const fraction = t - stage
+      ball(mix(start, end, fraction), ['blue', 'ink', 'amber'][stage], 0.1 * sin(PI * fraction))
       return pins(l, h, r)
     }
     if (scene === 'split') {

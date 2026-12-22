@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
+import { drawContents, ease } from './contents.js'
 import { frame } from './paint.js'
 import { geometry, compose } from './compose.js'
 import { groupKey } from './groups.js'
 import { SLIDE_MS } from './tour.js'
 
-import { colors } from './colors.js'
+import { colors, tint } from './colors.js'
 export default function Scene({ slide, playing, time, focus }) {
   const canvas = useRef(null)
   const labels = useRef([])
@@ -33,9 +34,11 @@ export default function Scene({ slide, playing, time, focus }) {
     function draw() {
       if (!boxes || !w || !h) return
       ctx.clearRect(0, 0, w, h)
-      const progress = Math.min(1, (time.current * SLIDE_MS) / 850)
-      const blend = progress * progress * (3 - 2 * progress)
+      const progress = Math.min(1, (time.current * SLIDE_MS) / 1150)
+      const blend = st.from ? ease(progress) : 1
       if (blend >= 1) st.from = null
+      const u = time.current * 3 - st.focus
+      const emphasis = playing ? ease(u / 0.14) * ease((1 - u) / 0.11) * blend : 1
       const f = frame(
         ctx,
         w,
@@ -46,6 +49,7 @@ export default function Scene({ slide, playing, time, focus }) {
         st.focus,
         st.from?.slide.scene,
         blend,
+        emphasis,
       )
       st.last = geometry(slide, time.current)
       const anchors = compose(f, st.from, st.last, blend)
@@ -57,10 +61,10 @@ export default function Scene({ slide, playing, time, focus }) {
         const ax = lower ? box.left + box.width * 0.5 : left ? box.right + 10 : box.left - 10
         const ay = lower ? box.top - 8 : box.top + box.height * 0.42
         const active = st.focus === i
-        const c = active ? colors[i] : '#858585'
+        const c = active ? tint('#858585', colors[i], emphasis) : '#858585'
         ctx.strokeStyle = c
         ctx.lineWidth = active ? 1.6 : 1
-        ctx.globalAlpha = active ? 0.9 : 0.43
+        ctx.globalAlpha = active ? 0.43 + 0.47 * emphasis : 0.43
         ctx.beginPath()
         ctx.moveTo(ax, ay)
         if (lower) ctx.lineTo(ax, ay - 15)
@@ -82,6 +86,7 @@ export default function Scene({ slide, playing, time, focus }) {
         ctx.lineWidth = 1.7
         ctx.stroke()
       })
+      drawContents(ctx, f, st.last, anchors, time.current, st.focus, blend, st.from?.slide)
     }
     function resize() {
       if (!el.isConnected || labels.current.some((l) => !l)) return
@@ -135,7 +140,7 @@ export default function Scene({ slide, playing, time, focus }) {
       ro.disconnect()
       cancelAnimationFrame(raf)
     }
-  }, [slide, playing, time, focus])
+  }, [slide, playing, time])
   return (
     <>
       <canvas

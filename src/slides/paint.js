@@ -1,4 +1,4 @@
-import { paints, roleNames } from './colors.js'
+import { paints, roleNames, tint } from './colors.js'
 import { Vector3, Euler, Matrix4 } from 'three'
 
 // Orthographic camera. Keep the same projection for the model and its HTML annotations.
@@ -81,7 +81,7 @@ function pose(scene) {
     planar ? -1.7 : network ? -2.65 : -3.45,
   ]
 }
-export function frame(ctx, w, h, t, angle, scene, focus = 0, previous = scene, blend = 1) {
+export function frame(ctx, w, h, t, angle, scene, focus = 0, previous = scene, blend = 1, emphasis = 1) {
   const narrow = w < 640,
     compact = w < 940
   const x0 = w * (compact ? 0.5 : 0.535)
@@ -97,6 +97,7 @@ export function frame(ctx, w, h, t, angle, scene, focus = 0, previous = scene, b
     (v, i) => start[i] + (v - start[i]) * blend + (angle[i] ?? 0),
   )
   const active = roleNames[focus]
+  const highlight = palette[active].map((hex, i) => tint(palette.sky[i], hex, emphasis))
   let alpha = 1
   const linked = ['rank', 'project', 'directions', 'mix', 'fork', 'split', 'probe', 'parallel'].includes(
     scene,
@@ -108,7 +109,7 @@ export function frame(ctx, w, h, t, angle, scene, focus = 0, previous = scene, b
         : roles.has(pos)
           ? roles.get(pos) === active
           : linked && c === active
-    return hit ? palette[active] : c === 'pale' ? palette.pale : palette.sky
+    return hit ? highlight : c === 'pale' ? palette.pale : palette.sky
   }
   const rot = new Matrix4().makeRotationFromEuler(new Euler(pitch, -yaw, 0, 'XYZ'))
   function project(p) {
@@ -176,7 +177,7 @@ export function frame(ctx, w, h, t, angle, scene, focus = 0, previous = scene, b
     })
     .filter((f) => f.normal.z > 0.001)
     .sort((a, b) => a.normal.y - b.normal.y)
-  function cube(pos, c = 'pale', size = 0.9, opacity = 1, glyph = null, group) {
+  function cube(pos, c = 'pale', size = 0.9, opacity = 1, glyph = null, group, textAlpha = 1) {
     const center = project(pos),
       d = s * size
     queue.push([
@@ -184,7 +185,7 @@ export function frame(ctx, w, h, t, angle, scene, focus = 0, previous = scene, b
       () => {
         const colors = material(pos, c, group)
         const corners = offsets.map((v) => ({ x: center.x + d * v.x, y: center.y - d * v.y }))
-        ctx.globalAlpha = (colors === palette[active] ? 1 : opacity) * alpha
+        ctx.globalAlpha = (colors === highlight ? 1 : opacity) * alpha
         for (const { normal, indices } of front) {
           const a = indices.map((i) => corners[i])
           const top = normal.y > 0.48
@@ -206,19 +207,20 @@ export function frame(ctx, w, h, t, angle, scene, focus = 0, previous = scene, b
             max(0.55, d * 0.023),
           )
         }
-        if (glyph !== null) {
+        if (glyph !== null && d > 20) {
           // Project type onto the top face using its two tangent vectors.
           const up = V([0, 0.5, 0]).applyMatrix4(rot)
           const xAxis = V([1, 0, 0]).applyMatrix4(rot)
           const zAxis = V([0, 0, 1]).applyMatrix4(rot)
-          if (up.z > 0.24) {
+          if (up.z > 0.1) {
             ctx.save()
             ctx.transform(xAxis.x, -xAxis.y, zAxis.x, -zAxis.y, center.x + d * up.x, center.y - d * up.y)
             ctx.textAlign = 'center'
             ctx.textBaseline = 'middle'
-            ctx.fillStyle = colors === palette[active] ? '#fff' : '#484848'
-            ctx.font = '600 ' + d * 0.42 + 'px Inter, sans-serif'
-            ctx.fillText(glyph, 0, 0)
+            ctx.fillStyle = colors === highlight ? '#fff' : '#484848'
+            ctx.globalAlpha *= textAlpha
+            ctx.font = '600 ' + d * (String(glyph).length > 2 ? 0.41 : 0.48) + 'px Inter, sans-serif'
+            ctx.fillText(glyph, 0, 0, d * 0.82)
             ctx.restore()
           }
         }
