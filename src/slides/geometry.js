@@ -32,7 +32,7 @@ export function model(f, scene, id) {
               color = 'blue'
               pos[2] += 1 + u
             }
-            if (j === 4 && !fiber) color = 'sky'
+            if (j === 4 && !fiber) color = 'ink'
             if (fiber && !i) a[0] = pos
             if (k === 4 && i === 4 && j === 4) a[1] = pos
             if (fiber && i === 4) {
@@ -112,14 +112,14 @@ export function model(f, scene, id) {
           end = i === 2 && j === 3
         if (scene === 'matrix') {
           if (i === 2 || j === 3) {
-            color = i === 2 ? 'blue' : 'sky'
+            color = i === 2 ? 'blue' : 'ink'
             v[1] += 0.35 * u
           }
           if (end) v[1] += 0.4
         } else if (scene === 'identity') {
           glyph = i === j ? 1 : 0
           if (i === j) {
-            color = 'blue'
+            color = 'ink'
             v[1] += 0.65 + 0.38 * cos(p - 0.6 * i)
           }
           left = i === 3 && !j
@@ -127,7 +127,7 @@ export function model(f, scene, id) {
           end = i === 4 && j === 4
         } else if (scene === 'outer') {
           glyph = !i && !j ? '×' : i * j || i || j
-          if (!j || !i) color = !j ? 'blue' : 'sky'
+          if (!j || !i) color = !j ? 'blue' : 'ink'
           if (i && j) {
             v[1] = i * j * (0.05 + 0.05 * u)
             color = 'blue'
@@ -186,6 +186,26 @@ export function model(f, scene, id) {
       }
     return a
   }
+  if (id === 'i-convexity') {
+    // A moving chord of H(t)=t². The gap from its midpoint to the graph
+    // demonstrates the midpoint inequality at each instant of the loop.
+    const value = (t) => [t, 0.44 * t * t - 1.85, 0]
+    const r = 1.65 + 1.25 * u
+    const x = value(-r),
+      y = value(r),
+      m = value(0)
+    for (let i = 0; i < 64; i++) {
+      const t = -3 + (i * 6) / 64
+      rod(value(t), value(t + 6 / 64), 'ink', 0.055)
+      if (i % 4 === 0) rod([t, -1.85, -1.35], [t, -1.85, 1.35], 'sky', 0.009)
+    }
+    const average = mix(x, y, 0.5)
+    rod(x, average, 'blue', 0.048)
+    rod(average, y, 'amber', 0.048)
+    rod(m, average, 'ink', 0.031, true)
+    ball(average, 'pale', 0.13)
+    return [ball(x, 'blue', 0.26), ball(m, 'ink', 0.26), ball(y, 'amber', 0.26)]
+  }
   if (scene === 'directions') {
     const o = [0, 0, 0],
       l = [-2.7, 1.1, -1.6],
@@ -243,7 +263,10 @@ function graph(f, scene, id) {
     H = [0.55, 2.5, -1],
     R = [3, -1.1, 0.5],
     O = [0, 0, 0]
-  const travel = (a, b, j = 0, c = 'blue') => ball(mix(a, b, (p / (2 * PI) + j) % 1), c, 0.115)
+  function travel(a, b, j, c) {
+    const t = (p / (2 * PI) + j) % 1
+    ball(mix(a, b, t), c, 0.125 * Math.min(1, t * 10, (1 - t) * 10))
+  }
   function wire(a, b, c = 'blue', j = 0, animate = true) {
     rod(a, b, c, 0.065)
     if (animate) travel(a, b, j, c)
@@ -352,11 +375,11 @@ function graph(f, scene, id) {
       rod(l, O, 'blue')
       rod(h, O, 'ink')
       rod(O, r, 'amber')
-      const t = p / PI
+      const t = (p / PI) % 2
       if (t <= 1) {
-        ball(mix(l, O, t), 'blue', 0.24)
-        ball(mix(h, O, t), 'ink', 0.24)
-      } else ball(mix(O, r, t - 1), 'amber', 0.35)
+        ball(mix(l, O, t), 'blue', 0.24 * Math.min(1, t * 5))
+        ball(mix(h, O, t), 'ink', 0.24 * Math.min(1, t * 5))
+      } else ball(mix(O, r, t - 1), 'amber', 0.35 * Math.min(1, (2 - t) * 5))
       return pins(l, h, r)
     }
     if (scene === 'split') {
@@ -401,7 +424,8 @@ function graph(f, scene, id) {
       for (const j of range(16)) rod(path(j / 16), path((j + 1) / 16), c, 0.04)
       cube(l, c, 0.45)
       cube(r, c, 0.45)
-      ball(path((p / (2 * PI) + i * 0.12) % 1), c, 0.19)
+      const t = (p / (2 * PI) + i * 0.12) % 1
+      ball(path(t), c, 0.19 * Math.min(1, t * 9, (1 - t) * 9))
     }
     if (pair) return [rows[1][0], rows[1][1], rows[0][1]]
     return [

@@ -1,329 +1,224 @@
-import { useState, useEffect, useRef } from 'react'
-import {
-  BookOpen,
-  Maximize,
-  Minimize,
-  ArrowLeft,
-  ArrowRight,
-  Split,
-  Pause,
-  Play,
-  Check,
-  ChevronDown,
-  X,
-  Search,
-  Library,
-  Flag,
-} from 'lucide-react'
-import { href } from '../library'
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react'
+import { Check, Split } from 'lucide-react'
 import { slides } from './catalog'
+import { layout } from './curriculum'
+import { atTime, SLIDE_MS, wrap, boundary } from './tour'
 import Scene from './Scene'
+import Curriculum from './Map'
 import './deck.css'
 
-function Index({ current, go, flags, close }) {
-  const [query, search] = useState('')
-  const [only, filter] = useState(false)
-  const ref = useRef()
-  useEffect(() => {
-    const dialog = ref.current
-    dialog.showModal()
-    dialog.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'center' })
-    return () => dialog.close()
-  }, [])
-  const rows = slides.filter(
-    (s) =>
-      (!only || flags.has(s.id)) &&
-      [s.title, s.chapter, s.section, s.caption].join(' ').toLowerCase().includes(query.toLowerCase()),
-  )
-  return (
-    <dialog
-      className="concept-index"
-      aria-label="Concepts"
-      ref={ref}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-      onCancel={close}
-    >
-      <section>
-        <div className="panel-title">
-          <h3>Concepts</h3>
-          <button className="icon" onClick={close} aria-label="Close">
-            <X size={21} />
-          </button>
-        </div>
-        <div className="filter">
-          <label className="field">
-            <Search size={17} />
-            <input
-              type="search"
-              placeholder="Find a concept"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
-          <button className="flag-filter" aria-pressed={only} onClick={() => filter(!only)}>
-            <Flag size={15} />
-            Flagged ({flags.size})
-          </button>
-        </div>
-        <div className="choices">
-          {rows.map((s, i) => (
-            <div key={s.id}>
-              {rows[i - 1]?.chapter !== s.chapter && (
-                <h4>
-                  Vol. {s.roman} · {s.chapter}
-                </h4>
-              )}
-              <button
-                aria-current={current === s}
-                onClick={() => {
-                  go(slides.indexOf(s))
-                  close()
-                }}
-              >
-                <small>§{s.section}</small>
-                {s.title}
-                {flags.has(s.id) && <Flag size={14} />}
-              </button>
-            </div>
-          ))}
-          {!rows.length && (
-            <p>
-              {only && !flags.size
-                ? 'Press / on a slide to flag it for splitting.'
-                : 'No matching concepts.'}
-            </p>
-          )}
-        </div>
-        <a href="#/library" className="library-link">
-          <Library size={17} />
-          Open book library
-        </a>
-      </section>
-    </dialog>
-  )
-}
 function readHash() {
-  const id = location.hash.split('/')[2]
   return Math.max(
     0,
-    slides.findIndex((s) => s.id === id),
+    slides.findIndex((s) => s.id === location.hash.split('/')[2]),
   )
 }
-export default function Deck() {
-  const [currentId, show] = useState(() => slides[readHash()].id)
-  const index = Math.max(
-    0,
-    slides.findIndex((s) => s.id === currentId),
-  )
-  const [playing, play] = useState(true)
-  const [full, setFull] = useState(!!document.fullscreenElement)
-  const [menu, setMenu] = useState(false)
+
+function useFlags() {
   const [flags, update] = useState(new Set())
-  const [message, notify] = useState('')
+  const [error, notify] = useState('')
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
-  const slide = slides[index] || slides[0]
-  const flagged = flags.has(slide.id)
   useEffect(() => {
-    sessionStorage.setItem('atg-slide', slide.id)
-    document.title = slide.title + ' · Arithmetic Tensor Geometry'
-    return () => {
-      document.title = 'Arithmetic Tensor Geometry'
-    }
-  }, [slide.id, slide.title])
-  function go(i) {
-    const n = (i + slides.length) % slides.length
-    history.replaceState(null, '', '#/slides/' + slides[n].id)
-    show(slides[n].id)
-  }
-  useEffect(() => {
-    const sync = () => setFull(!!document.fullscreenElement)
-    const change = () => show(slides[readHash()].id)
     const load = () =>
       fetch('/api/splits')
         .then((r) => r.json())
         .then((rows) => {
           if (!pending.current) update(new Set(rows.map((r) => r.concept_id)))
         })
-        .catch(() => notify('Split history unavailable. Check the local server.'))
+        .catch(() => notify('Split history unavailable'))
     load()
     window.addEventListener('focus', load)
-    document.addEventListener('fullscreenchange', sync)
-    window.addEventListener('hashchange', change)
-    return () => {
-      document.removeEventListener('fullscreenchange', sync)
-      window.removeEventListener('hashchange', change)
-      window.removeEventListener('focus', load)
-    }
+    return () => window.removeEventListener('focus', load)
   }, [])
   useEffect(() => {
-    if (!message) return
+    if (!error) return
     const timer = setTimeout(() => notify(''), 3000)
     return () => clearTimeout(timer)
-  }, [message])
-  async function split(remove = false) {
-    if (pending.current) return
-    if (flagged && !remove) {
-      notify('Already flagged for splitting')
-      return
-    }
+  }, [error])
+  async function split(id, remove = false) {
+    if (pending.current || (!remove && flags.has(id))) return
     pending.current = true
     setBusy(true)
     try {
-      const r = await fetch('/api/splits/' + slide.id, { method: remove ? 'DELETE' : 'PUT' })
+      const r = await fetch('/api/splits/' + id, { method: remove ? 'DELETE' : 'PUT' })
       if (!r.ok || (await r.json()).flagged !== !remove) throw Error()
       update((current) => {
         const next = new Set(current)
-        if (remove) next.delete(slide.id)
-        else next.add(slide.id)
+        if (remove) next.delete(id)
+        else next.add(id)
         return next
       })
-      notify(remove ? 'Split flag removed' : 'Flagged for splitting · ' + slide.title)
     } catch {
-      notify('Could not save. Check the local server and try again.')
+      notify('Could not save the split flag. Please try again.')
     } finally {
       pending.current = false
       setBusy(false)
     }
   }
+  return { flags, split, error, busy }
+}
+
+function columns() {
+  const ratio = innerWidth / innerHeight
+  return ratio > 1.3 ? 4 : ratio > 0.76 ? 3 : 2
+}
+export default function Deck() {
+  const [position, setPosition] = useState(() => ({ index: readHash(), start: performance.now() }))
+  const [view, show] = useState({ index: position.index, map: false })
+  const [count, setCount] = useState(columns)
+  const graph = useMemo(() => layout(count), [count])
+  const root = useRef(null)
+  const time = useRef(0)
+  const { flags, split, error, busy } = useFlags()
+  const slide = slides[view.index]
+  const flagged = flags.has(slide.id)
+  const go = useCallback((i) => {
+    const n = wrap(i)
+    history.replaceState(null, '', '#/slides/' + slides[n].id)
+    setPosition({ index: n, start: performance.now() })
+    time.current = 0
+    show({ index: n, map: false })
+  }, [])
+  useEffect(() => {
+    const resize = () => setCount(columns())
+    const change = () => go(readHash())
+    window.addEventListener('hashchange', change)
+    window.addEventListener('resize', resize)
+    return () => {
+      window.removeEventListener('hashchange', change)
+      window.removeEventListener('resize', resize)
+    }
+  }, [go])
+  useEffect(() => {
+    sessionStorage.setItem('atg-slide', slide.id)
+    document.title = slide.title + ' · Arithmetic Tensor Geometry'
+    return () => {
+      document.title = 'Arithmetic Tensor Geometry'
+    }
+  }, [slide])
+  useLayoutEffect(() => {
+    const el = root.current
+    const stage = el.querySelector('.stage')
+    const fill = el.querySelector('.elapsed')
+    const index = position.index
+    let raf,
+      last,
+      hidden = document.hidden ? performance.now() : null
+    let start = position.start
+    function visibility() {
+      if (document.hidden) hidden = performance.now()
+      else if (hidden !== null) {
+        start += performance.now() - hidden
+        hidden = null
+      }
+    }
+    function tick(now) {
+      const state = atTime(index, Math.max(0, (hidden ?? now) - start))
+      if (state.phase === 'advance') {
+        go(state.index)
+        return
+      }
+      const map = state.phase === 'map'
+      if (last !== state.phase + state.index) {
+        show({ index: state.index, map })
+        last = state.phase + state.index
+      }
+      time.current = map ? 0 : state.progress
+      const progress = map ? index + 1 : index + state.progress
+      fill.style.transform = 'scaleX(' + progress / slides.length + ')'
+      if (map) {
+        // Move the camera from the full scene into the card's position on the map.
+        const node = graph.nodes[state.index]
+        const dx = (node.x / graph.width - 0.5) * 94
+        const dy = (node.y / graph.height) * 84 - 47
+        const d = state.distance
+        const zoom = Math.pow(7, 1 - d)
+        stage.style.transform =
+          'translate(' + dx * d + '%,' + dy * d + '%) scale(' + Math.pow(0.064, d) + ')'
+        stage.style.opacity = Math.max(0, 1 - d * 1.65)
+        el.style.setProperty(
+          '--camera',
+          'translate(' + dx * (d - zoom) + '%,' + dy * (d - zoom) + '%) scale(' + zoom + ')',
+        )
+        el.style.setProperty('--map-opacity', Math.min(1, d * 2.5))
+      } else if (stage.style.transform) {
+        stage.style.transform = ''
+        stage.style.opacity = ''
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    document.addEventListener('visibilitychange', visibility)
+    tick(performance.now())
+    return () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('visibilitychange', visibility)
+    }
+  }, [position, graph, go])
   useEffect(() => {
     function onKey(e) {
-      if (
-        menu ||
-        e.altKey ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.target.matches('input,textarea,[contenteditable]')
-      )
-        return
-      if (
-        e.code === 'Space' ||
-        e.key === ' ' ||
-        e.key === 'ArrowRight' ||
-        e.key === 'ArrowLeft' ||
-        e.key === '/'
-      ) {
-        e.preventDefault()
-        if (e.repeat) return
-        if (e.key === '/') split()
-        else go(index + (e.key === 'ArrowLeft' || e.shiftKey ? -1 : 1))
-      }
+      if (e.altKey || e.metaKey || e.ctrlKey || e.target.matches('textarea,[contenteditable]')) return
+      if (!['ArrowRight', 'ArrowLeft', ' ', '/'].includes(e.key) && e.code !== 'Space') return
+      e.preventDefault()
+      if (e.repeat) return
+      if (e.key === '/') split(slide.id)
+      else if (e.key === 'ArrowLeft' || e.shiftKey) go(position.index - (view.map ? 0 : 1))
+      else if (view.map || !boundary(position.index)) go(position.index + 1)
+      else setPosition({ index: position.index, start: performance.now() - SLIDE_MS })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
-  async function fullscreen() {
-    try {
-      if (full) await document.exitFullscreen()
-      else await document.documentElement.requestFullscreen()
-    } catch {
-      notify('Full screen is unavailable in this browser.')
-    }
-  }
   return (
-    <main className="deck">
-      <Scene slide={slide} playing={playing && !menu} />
-      <div className="hud">
-        <a href="#/library" title="Book library" aria-label="Book library" className="atg">
-          <img src="/mark.svg" alt="" />
-          ATG
-        </a>
-        <button className="picker" onClick={() => setMenu(true)} aria-label="Browse concepts">
-          <span>Volume {slide.roman}</span>
-          <span className="slash">/</span>
-          <span className="chapter-name">{slide.chapter}</span>
-          <ChevronDown size={15} />
-        </button>
-        <div className="tools">
-          <a
-            href={href(slide.volume, slide.page)}
-            className="round"
-            aria-label="Read source section"
-            title={'Open Volume ' + slide.roman + ' §' + slide.section}
-          >
-            <BookOpen />
-          </a>
-          <button
-            className="round"
-            title={playing ? 'Pause animation' : 'Play animation'}
-            aria-label={playing ? 'Pause animation' : 'Play animation'}
-            onClick={() => play(!playing)}
-          >
-            {playing ? <Pause /> : <Play />}
-          </button>
-          <button
-            className="round"
-            title={full ? 'Exit full screen' : 'Enter full screen'}
-            aria-label={full ? 'Exit full screen' : 'Enter full screen'}
-            onClick={fullscreen}
-          >
-            {full ? <Minimize /> : <Maximize />}
-          </button>
+    <main className="deck" ref={root}>
+      {view.map && <Curriculum graph={graph} index={view.index} go={go} />}
+      <div className="stage" aria-hidden={view.map} inert={view.map}>
+        <Scene slide={slide} time={time} playing={!view.map} />
+        <div className={'lesson ' + (slide.title.length > 20 ? 'long' : '')} key={slide.id}>
+          <h1>{slide.title}</h1>
+          <p>{slide.caption}</p>
         </div>
-      </div>
-      <div
-        className={'lesson ' + (slide.title.length > 20 ? 'long' : '')}
-        aria-live="polite"
-        key={slide.id}
-      >
-        <h1>{slide.title}</h1>
-        <p>{slide.caption}</p>
       </div>
       <div className="deck-bottom">
-        <div className="advance">
-          <button
-            className="round"
-            aria-label="Previous concept"
-            title="Previous (←)"
-            onClick={() => go(index - 1)}
-          >
-            <ArrowLeft />
-          </button>
-          <button
-            className="round next"
-            aria-label="Next concept"
-            title="Next (Space)"
-            onClick={() => go(index + 1)}
-          >
-            <ArrowRight />
-          </button>
-          <span className="shortcut">
-            <kbd>Space</kbd> to advance
-          </span>
+        <div className="timeline">
+          <strong>{String(view.index + 1).padStart(2, '0')}</strong>
+          <div className="track">
+            <div className="elapsed" />
+            {slides.map(
+              (s, i) =>
+                i > 0 &&
+                s.chapter !== slides[i - 1].chapter && (
+                  <i key={s.id} style={{ left: (i / slides.length) * 100 + '%' }} />
+                ),
+            )}
+            <input
+              type="range"
+              aria-label="Tour timeline"
+              aria-valuetext={slide.title}
+              min="1"
+              max={slides.length}
+              value={view.index + 1}
+              onChange={(e) => go(Number(e.target.value) - 1)}
+            />
+          </div>
+          <span>{slides.length}</span>
         </div>
-        <button className="position" onClick={() => setMenu(true)} aria-label="Concept index">
-          <strong>{String(index + 1).padStart(2, '0')}</strong>
-          <span className="track">
-            <i style={{ width: ((index + 1) / slides.length) * 100 + '%' }} />
-          </span>
-          {slides.length}
-        </button>
         <button
           disabled={busy}
           className={'split ' + (flagged ? 'saved' : '')}
           aria-pressed={flagged}
-          title={flagged ? 'Remove split flag' : 'Flag this concept for smaller steps (/)'}
-          onClick={() => split(flagged)}
+          title={flagged ? 'Undo split flag' : 'Flag this concept for splitting (/)'}
+          onClick={() => split(slide.id, flagged)}
         >
-          {flagged ? <Check size={18} /> : <Split size={18} />}
-          {flagged ? (
-            'Flagged'
-          ) : (
-            <>
-              Split<span> concept</span>
-            </>
-          )}
-          <kbd>{flagged ? 'Undo' : '/'}</kbd>
+          {flagged ? <Check size={17} /> : <Split size={17} />}
+          {flagged ? 'Flagged' : 'Split concept'}
         </button>
       </div>
-      {message && (
+      {error && (
         <div className="notice" role="status">
-          {message}
+          {error}
         </div>
       )}
-      {menu && <Index current={slide} flags={flags} go={go} close={() => setMenu(false)} />}
     </main>
   )
 }

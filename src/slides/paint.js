@@ -1,14 +1,15 @@
+import { paints, roleNames } from './colors.js'
 import { Vector3, Euler, Matrix4 } from 'three'
 
 // Orthographic camera. Keep the same projection for the model and its HTML annotations.
 const palette = {
   pale: ['#fbfdff', '#dfeaff', '#cfdefa', '#a2bde9', '#f5faff', '#7696ca'],
-  blue: ['#739aff', '#2d65ff', '#2758ff', '#1030c1', '#cddfff', '#163bd2'],
+  blue: ['#739aff', '#2d65ff', paints.blue, '#1030c1', '#cddfff', '#163bd2'],
   sky: ['#b4e5ff', '#7bbdff', '#5a9cfe', '#3360cb', '#e4f7ff', '#6899e4'],
-  amber: ['#ffda86', '#ff9849', '#ff822b', '#e34a0b', '#fff2be', '#ef792a'],
-  ink: ['#7991c0', '#465988', '#354878', '#18264a', '#bfcfee', '#273962'],
+  amber: ['#ffda86', '#ff9849', paints.amber, '#e34a0b', '#fff2be', '#ef792a'],
+  ink: ['#91f2df', '#28b8a8', paints.ink, '#005550', '#bcfff6', '#17665c'],
 }
-const { min, max, sin, cos, PI } = Math
+const { min, max, cos, PI } = Math
 const tau = PI * 2
 function polygon(ctx, points, radius, fill, stroke, width = 1) {
   const a = points[0],
@@ -40,7 +41,7 @@ export function frame(ctx, w, h, t, angle, scene) {
     w * (narrow ? 0.094 : compact ? 0.065 : 0.06),
     h * (narrow ? 0.055 : compact ? 0.068 : 0.078),
   )
-  const phase = (t * tau) / 10
+  const phase = t * tau
   const wave = 0.5 - 0.5 * cos(phase)
   const planar = [
     'matrix',
@@ -84,8 +85,8 @@ export function frame(ctx, w, h, t, angle, scene) {
     'curve',
     'plane',
   ].includes(scene)
-  const yaw = (planar ? 0.39 : network ? 0.26 : 0.66) + angle[0] + 0.135 * sin(phase)
-  const pitch = (planar ? 0.87 : network ? 0.48 : 0.48) + angle[1] + 0.052 * cos(phase)
+  const yaw = (planar ? 0.39 : network ? 0.26 : 0.66) + angle[0]
+  const pitch = (planar ? 0.87 : 0.48) + angle[1]
   const rot = new Matrix4().makeRotationFromEuler(new Euler(pitch, -yaw, 0, 'XYZ'))
   function project(p) {
     const v = V(p).applyMatrix4(rot)
@@ -94,6 +95,7 @@ export function frame(ctx, w, h, t, angle, scene) {
     return v
   }
   const queue = []
+  const roles = new Map()
   function stroke(a, b, color, width, dash = []) {
     ctx.strokeStyle = color
     ctx.lineWidth = width
@@ -155,10 +157,10 @@ export function frame(ctx, w, h, t, angle, scene) {
   function cube(pos, c = 'pale', size = 0.9, opacity = 1, glyph = null) {
     const center = project(pos),
       d = s * size
-    const colors = palette[c]
     queue.push([
       center.z,
       () => {
+        const colors = palette[roles.get(pos) ?? c]
         const corners = offsets.map((v) => ({ x: center.x + d * v.x, y: center.y - d * v.y }))
         ctx.globalAlpha = opacity
         for (const { normal, indices } of front) {
@@ -192,7 +194,7 @@ export function frame(ctx, w, h, t, angle, scene) {
             ctx.transform(xAxis.x, -xAxis.y, zAxis.x, -zAxis.y, center.x + d * up.x, center.y - d * up.y)
             ctx.textAlign = 'center'
             ctx.textBaseline = 'middle'
-            ctx.fillStyle = c === 'pale' ? '#5b719a' : '#071d66'
+            ctx.fillStyle = roles.has(pos) ? '#fff' : c === 'pale' ? '#5b719a' : '#071d66'
             ctx.font = '600 ' + d * 0.42 + 'px Inter, sans-serif'
             ctx.fillText(glyph, 0, 0)
             ctx.restore()
@@ -204,12 +206,13 @@ export function frame(ctx, w, h, t, angle, scene) {
     return pos
   }
   function ball(pos, c = 'blue', r = 0.24) {
+    if (r < 0.00001) return pos
     const { x, y, z } = project(pos),
-      d = r * s,
-      colors = palette[c]
+      d = r * s
     queue.push([
       z + 0.1,
       () => {
+        const colors = palette[roles.get(pos) ?? c]
         const g = ctx.createRadialGradient(x - d * 0.32, y - d * 0.42, d * 0.03, x, y, d)
         g.addColorStop(0, '#ffffff')
         g.addColorStop(0.2, colors[0])
@@ -254,7 +257,8 @@ export function frame(ctx, w, h, t, angle, scene) {
     s,
     x0,
     y0,
-    flush() {
+    flush(anchors = []) {
+      anchors.forEach((pos, i) => roles.set(pos, roleNames[i]))
       queue.sort((a, b) => a[0] - b[0])
       for (const [, draw] of queue) draw()
     },

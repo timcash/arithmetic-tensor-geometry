@@ -31,7 +31,7 @@ i-monotone-values|4.4|line|Monotone values|A modular spectral point respects the
 i-an-interior-site|4.5|line|An interior site|Placing a third site inside a unit segment splits the distance into two lengths that add to one.|0~Left endpoint|t~Interior site|1~Right endpoint
 i-code-tensors|5.1|sparse|Code tensors|Each allowed word selects an entry equal to one. All other positions have value zero.|c\in C~Codeword|i\notin C~Outside code|T_c=1~Active entry
 i-a-determinant-term|5.2|identity|A determinant term|A permutation picks one position in each row and each column. The identity permutation picks the diagonal.|i\ne j~Unused entry|\sigma(i)=i~Chosen column|a_{55}~Last factor
-i-convexity|5.3|line|Convexity|Interpolate between two placements. Convexity bounds the intermediate cost by the same weighted average of endpoint costs.|H(x)~First cost|H((x+y)/2)~Midpoint cost|H(y)~Second cost
+i-convexity|5.3|line|Convexity|For a convex cost, the value at the midpoint lies on or below the chord joining the endpoint values.|H(x)~First cost|H((x+y)/2)~Midpoint cost|H(y)~Second cost
 i-degrees-on-a-line|5.4|steps|Degrees on a line|Group determinant columns by position. The degree at a site counts how many columns it contributes.|k_1~First group|k_i~Local degree|\sum k_i=n~Total degree
 i-matrix-products|5.5|chain|Matrix products|At each internal bond, sum over the column index of one factor and the matching row index of the next.|A_1~First factor|j~Shared index|A_m~Last factor
 i-boundary-data|6.1|triangle|Boundary data|A single index shared by three vertices differs from three independent indices shared in pairs.|i~One vertex|j~Another vertex|k~Third vertex

@@ -12,12 +12,13 @@ Run `npm test` to check section coverage, formulas, scene anchors and SQLite per
 
 ## Concept slides
 
-The 133 slides introduce selected ideas from all 119 numbered sections. Scenes use illustrative examples and recurring models for related concepts. The book icon opens the source section for precise statements and proofs.
+The tour loops through 133 slides across 119 numbered sections. Each slide animates for nine seconds with a fixed camera. A 3.2-second zoom between sections shows the curriculum graph. Its branches illustrate a suggested learning order. The jump back to the first slide is part of playback only.
 
-- Space or → advances. Shift+Space or ← goes back. After the last slide, the deck loops.
-- Drag the model to turn it. Double-click to reset the view. Use the top-right controls to pause or enter full screen.
-- Press / or click Split concept to request smaller steps. This saves a flag and leaves the current slide in place. Click Flagged to undo.
-- Click the chapter name or progress indicator to search concepts and filter for flagged slides. The ATG logo opens the library. The Slides link returns to your last concept.
+- Space or → advances. Press again during the map to skip the transition. Use ← to go back.
+- Drag the timeline to jump to a slide. During the overview, select a card to open it.
+- Drag a model to rotate it and double-click to reset the view. The tour pauses in a hidden tab.
+- Press / or click Split concept to flag the current slide. Click Flagged to undo.
+- The [book library](http://127.0.0.1:5173/#/library) is available separately. It includes search, downloads and a link back to the tour.
 
 The local server stores one record per flagged concept in `.data/concepts.sqlite`. Flags are shared by tabs using this server and excluded from Git. Read them at `GET /api/splits`. Use `PUT /api/splits/<id>` to flag a slide or `DELETE /api/splits/<id>` to undo.
 

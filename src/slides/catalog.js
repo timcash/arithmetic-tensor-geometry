@@ -28,3 +28,6 @@ for (const line of lessons.split('\n')) {
     tags: tags.map((t) => t.split('~')),
   })
 }
+
+// Preserve authored order within each numbered section.
+slides.sort((a, b) => a.volume - b.volume || a.section.localeCompare(b.section, 'en', { numeric: true }))
