@@ -1,14 +1,23 @@
-import { groupKey } from './groups.js'
-import { slides } from './catalog.js'
+import { slides } from './groups.js'
 
 export const SLIDE_MS = 9000
-export const MAP_MS = 5100
-export const ZOOM_MS = 1050
+// Each side gets a local view, a flight to/from the network and a wide view.
+export const MAP_MS = 8400
 export const wrap = (i) => (i + slides.length) % slides.length
-export const boundary = (i) => groupKey(slides[i]) !== groupKey(slides[wrap(i + 1)])
+export const boundary = (i) => slides[i].area !== slides[wrap(i + 1)].area
 
-// A single elapsed clock drives the scene, the timeline and the two zooms.
-// The wrap to the beginning belongs to playback, never to the graph.
+const ease = (t) => {
+  const x = Math.max(0, Math.min(1, t))
+  return x * x * (3 - 2 * x)
+}
+
+// Two nested flights share one clock. First pull back from the model to the
+// module stops, then from the neighborhood to the prerequisite graph.
+export function camera(ms) {
+  const local = ease(ms / 850)
+  const wide = ease((ms - 1720) / 1160)
+  return { local, wide }
+}
 export function atTime(index, elapsed) {
   const next = wrap(index + 1)
   if (elapsed < SLIDE_MS) {
@@ -18,7 +27,10 @@ export function atTime(index, elapsed) {
   const ms = elapsed - SLIDE_MS
   if (!boundary(index) || ms >= MAP_MS) return { index: next, phase: 'advance' }
   const entering = ms >= MAP_MS / 2
-  const a = Math.min(1, (entering ? MAP_MS - ms : ms) / ZOOM_MS)
-  const distance = a * a * (3 - 2 * a)
-  return { index: entering ? next : index, phase: 'map', distance, entering }
+  return {
+    index: entering ? next : index,
+    phase: 'map',
+    entering,
+    ...camera(entering ? MAP_MS - ms : ms),
+  }
 }

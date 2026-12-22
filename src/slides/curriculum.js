@@ -1,181 +1,117 @@
-import { slides } from './catalog.js'
-import { chapters } from './groups.js'
+import { neighborhoods, slides } from './groups.js'
 
-const symbols = {
-  slice: 'T',
-  fiber: 'v',
-  entry: 't',
-  matrix: 'M',
-  identity: 'I',
-  outer: '⊗',
-  rank: 'r',
-  project: 'P',
-  triangle: '△',
-  crop: '⊆',
-  block: '⊗',
-  unit: 'δ',
-  flatten: 'M',
-  fork: '⋈',
-  mix: '+',
-  cut: '∣',
-  cycle: 'C',
-  plane: 'ℝ²',
-  line: 'ℓ',
-  sparse: 'C',
-  steps: 'Σ',
-  chain: 'Π',
-  parallel: '∥',
-  mid: 'm',
-  rails: '≡',
-  tree: '∏',
-  swap: 'π',
-  network: 'G',
-  hex: '⬡',
-  lattice: 'ℤ²',
-  round: '½',
-  diagonal: 'D',
-  powers: 'pⁿ',
-  directions: 'λ',
-  square: '□',
-  table: 'A',
-  flow: '→',
-  probe: 'd',
-  paths: 'π',
-  sort: 'σ',
-  split: '∪',
-}
-const special = {
-  'i-convexity': 'H',
-  'i-cyclic-differences': 'Δ',
-  'i-graph-tensors': 'G',
-  'i-wire-cost': 'p',
-  'i-the-outer-product': 'uvᵀ',
-  'i-quadratic-trace': 'Tr',
-  'i-a-determinant-term': 'det',
-  'i-three-embeddings': 'ω',
-  'ii-the-diagonal-argument': 'Z',
-  'ii-a-hyperedge': 'e',
-  'ii-modular-comparison': '≼',
-  'ii-six-distances': '√2',
-  'ii-active-calls': 'V',
-}
-// Major areas start at topic boundaries. The three layouts fold the same
-// continuous line back on itself, with alternate lanes running upwards.
-const areas = [
-  [0, 'Matrices & tensors', 'M'],
-  [4, 'Graphs & costs', 'G'],
-  [9, 'Modular geometry', 'Δ'],
-  [13, 'Arithmetic & sites', 'ℤ'],
-  [18, 'Metrics & wires', 'd'],
-  [23, 'Computation', 'ƒ'],
-  [27, 'Routing', 'π'],
-  [32, 'Reduction', 'Σ'],
-]
-
-function track(a, b) {
-  const dx = b.x - a.x,
-    dy = b.y - a.y
-  const length = Math.min(Math.abs(dx), Math.abs(dy))
-  const x = Math.sign(dx) * length,
-    y = Math.sign(dy) * length
-  const midX = a.x + (dx - x) / 2,
-    midY = a.y + (dy - y) / 2
-  return ['M', a.x, a.y, 'L', midX, midY, 'l', x, y, 'L', b.x, b.y].join(' ')
-}
-function turn(a, b, top, height) {
-  const y = top ? 9 : height - 9
-  const r = Math.min(24, Math.abs(y - a.y), Math.abs(y - b.y))
-  return [
-    'M',
-    a.x,
-    a.y,
-    'V',
-    y + (top ? r : -r),
-    'l',
-    r,
-    top ? -r : r,
-    'H',
-    b.x - r,
-    'l',
-    r,
-    top ? r : -r,
-    'L',
-    b.x,
-    b.y,
-  ].join(' ')
+// Keep all route segments horizontal, vertical or 45 degrees. A bridge
+// (white under-stroke) distinguishes a crossing from an interchange.
+function line(a, b, width, height, waypoints = []) {
+  const at = (p) => [(p.x * width) / 100, (p.y * height) / 100]
+  const points = [at(a)]
+  const add = (x, y) => {
+    const [px, py] = points.at(-1)
+    if (Math.hypot(px - x, py - y) > 0.01) points.push([x, y])
+  }
+  for (const stop of [...waypoints, b]) {
+    const [x, y] = points.at(-1)
+    const [ex, ey] = at(stop)
+    const dx = ex - x,
+      dy = ey - y
+    const d = Math.min(Math.abs(dx), Math.abs(dy))
+    const sx = Math.sign(dx) * d,
+      sy = Math.sign(dy) * d
+    const mx = x + (dx - sx) * 0.5,
+      my = y + (dy - sy) * 0.5
+    add(mx, my)
+    add(mx + sx, my + sy)
+    add(ex, ey)
+  }
+  let path = 'M' + points[0].join(' ')
+  const lengths = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1]))
+  for (let i = 1; i < points.length - 1; i++) {
+    const p = points[i],
+      r = Math.min(height * 0.024, lengths[i - 1] / 2, lengths[i] / 2)
+    const near = (q, l) => p.map((v, j) => v + ((q[j] - v) * r) / l).join(' ')
+    path +=
+      ' L' +
+      near(points[i - 1], lengths[i - 1]) +
+      ' Q' +
+      p.join(' ') +
+      ' ' +
+      near(points[i + 1], lengths[i])
+  }
+  path += ' L' + points.at(-1).join(' ')
+  const i = lengths.indexOf(Math.max(...lengths))
+  const [x, y] = points[i],
+    [ex, ey] = points[i + 1]
+  const angle = (Math.atan2(ey - y, ex - x) * 180) / Math.PI
+  return { path, arrow: 'translate(' + (x + ex) / 2 + ' ' + (y + ey) / 2 + ') rotate(' + angle + ')' }
 }
 
-export function layout(columns) {
-  const topics = chapters.flatMap((c) => c.groups)
-  const cuts = { 2: [0, 18], 3: [0, 13, 23], 4: [0, 9, 18, 27] }[columns]
-  const width = columns * 360,
-    height = columns === 4 ? 780 : columns === 3 ? 1060 : 1470
-  const nodes = [],
-    edges = [],
-    headings = [],
-    sections = [],
-    tracks = []
-  let previous = [],
-    area = -1
-  cuts.forEach((start, lane) => {
-    const end = cuts[lane + 1] ?? topics.length
-    const count = topics.slice(start, end).reduce((n, g) => n + g.rows.length + 1.23, 0)
-    const titles = areas.filter(([i]) => i >= start && i < end).length
-    const step = (height - 66) / (count + titles * 1.8)
-    const reverse = lane % 2 === 1
-    const center = 360 * (lane + 0.5)
-    let distance = 32
-    const y = () => (reverse ? height - distance : distance)
-    for (let t = start; t < end; t++) {
-      const topic = topics[t]
-      const { title, key, rows } = topic
-      const side = (t + lane) % 2 === 0 ? 1 : -1
-      const newArea = areas[area + 1]?.[0] === t
-      if (newArea) {
-        area++
-        distance += step * 0.64
-        headings.push({ x: center, y: y(), area, title: areas[area][1], symbol: areas[area][2] })
-        distance += step * 1.5
-      } else distance += step * 0.34
-      const bend = [-25, 10, 26, -8, 20, -20][t % 6]
-      const hub = { key, title, area, lane, x: center + bend, y: y(), side: bend > 0 ? -1 : 1 }
-      sections.push(hub)
-      for (const source of previous) {
-        const path = source.lane === lane ? track(source, hub) : turn(source, hub, !reverse, height)
-        tracks.push({ path, area, key })
-      }
-      distance += step * 1.13
-      let last = [hub]
-      rows.forEach((row, r) => {
-        const next = row.map((index, j) => {
-          const slide = slides[index]
-          const offset = row.length === 2 ? (j === 0 ? -16 : 16) : 0
-          const x = center + Math.round(bend * 0.48) + offset
-          const node = {
-            x,
-            y: y(),
-            lane,
-            area,
-            index,
-            key,
-            id: slide.id,
-            title: slide.title,
-            symbol: special[slide.id] || symbols[slide.scene],
-            side: row.length === 2 ? (j === 0 ? -1 : 1) : side,
-          }
-          nodes.push(node)
-          const branches = last.length === 2 && row.length === 2 ? [last[j]] : last
-          for (const from of branches) tracks.push({ path: track(from, node), key, area })
-          const sources = r === 0 ? previous : branches
-          for (const source of sources) edges.push({ source, target: node })
-          return node
-        })
-        last = next
-        distance += step
-      })
-      previous = last
-      distance -= step * 0.24
+// Detours leave room for the intervening stops and separate converging tracks.
+const bends = {
+  'bits-graphs': [
+    [14, 86],
+    [18, 76],
+    [18, 54],
+    [32, 54],
+  ],
+  'tensors-costs': [
+    [30, 34],
+    [38, 60],
+  ],
+  'rank-errors': [[49, 9]],
+  'costs-errors': [
+    [50, 60],
+    [54, 48],
+    [54, 29],
+  ],
+  'errors-plane': [
+    [84, 17],
+    [93, 32],
+  ],
+  'plans-routing': [[62, 86]],
+  'compression-reduction': [[70, 60]],
+  'reduction-plane': [[86, 39]],
+}
+export function layout(width, height) {
+  const areas = new Map(neighborhoods.map((a) => [a.key, a]))
+  const edges = [],
+    nodes = []
+  for (const target of neighborhoods) {
+    for (const key of target.needs) {
+      const source = areas.get(key)
+      const via = bends[key + '-' + target.key]?.map(([x, y]) => ({ x, y }))
+      edges.push({ source, target, ...line(source, target, width, height, via) })
     }
-  })
-  return { nodes, edges, headings, sections, tracks, width, height }
+    target.modules.forEach(({ indices }, row) => {
+      const y = target.modules.length === 2 ? 40 + row * 36 : 29 + row * 27
+      for (const [i, index] of indices.entries()) {
+        nodes.push({
+          index,
+          area: target.key,
+          title: slides[index].title,
+          x: 36 + i * (55 / (indices.length - 1)),
+          y,
+        })
+      }
+    })
+  }
+  return { width, height, areas, nodes, edges }
+}
+
+export function cameraStyles(graph, index, local, wide) {
+  const node = graph.nodes[index],
+    area = graph.areas.get(node.area)
+  const zoom = 5 ** (1 - wide)
+  const dx = (50 - area.x) * (1 - wide) * zoom
+  const dy = (50 - area.y) * (1 - wide) * zoom
+  const close = 4 ** (1 - local)
+  const panX = (50 - node.x) * (1 - local) * close,
+    panY = (50 - node.y) * (1 - local) * close
+  const fade = Math.max(0, Math.min(1, (wide - 0.2) / 0.46))
+  return {
+    '--camera': 'translate(' + dx + '%,' + dy + '%) scale(' + zoom + ')',
+    '--network': fade,
+    '--detail': (1 - fade) * Math.min(1, local * 2),
+    '--detail-camera': 'translate(' + panX + '%,' + panY + '%) scale(' + (close * zoom) / 5 + ')',
+    '--map-opacity': Math.min(1, local * 2.2),
+  }
 }

@@ -1,13 +1,15 @@
+import { ease, taxi, along } from './motion.js'
 const { sin, cos, PI } = Math
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t)
 const five = range(5)
 const roles = (conditions) => [0, 1, 2].filter((i) => conditions[i])
 export function model(f, scene, id) {
-  const { phase: p, wave: u, cube, rod, ball, sheet } = f
+  const { phase: p, cube, rod, ball, sheet } = f
+  const t = (p / (2 * PI)) % 1
   const a = []
   if (['slice', 'fiber', 'entry', 'unit', 'flatten'].includes(scene)) {
-    const gap = 0.45 + 0.68 * u
+    const gap = 0.7
     for (const k of five)
       for (const j of five)
         for (const i of five) {
@@ -18,8 +20,7 @@ export function model(f, scene, id) {
             alpha = 1
           if (scene === 'slice') {
             if (slice) {
-              pos[0] += 0.45 + 0.84 * u
-              pos[2] -= 0.28 * u
+              pos[0] += 0.38
               color = 'blue'
             }
             if (slice && i === 4 && j === 2) {
@@ -31,7 +32,7 @@ export function model(f, scene, id) {
           } else if (scene === 'fiber') {
             if (fiber) {
               color = 'blue'
-              pos[2] += 1 + u
+              pos[2] += 0.7
             }
             if (j === 4 && !fiber) color = 'ink'
             if (fiber && !i) a[0] = pos
@@ -43,7 +44,6 @@ export function model(f, scene, id) {
           } else if (scene === 'entry') {
             if (slice && j === 2) {
               color = 'blue'
-              pos[0] += 0.6 * u
             } else if (i === 4 || slice) color = 'sky'
             if (!(slice && j === 2)) alpha = 0.28
             if (slice && j === 2 && !i) a[0] = pos
@@ -56,19 +56,18 @@ export function model(f, scene, id) {
             pos[1] = k - 2
             if (i === j && j === k) {
               color = i === 4 ? 'amber' : 'blue'
-              pos[1] += 0.18 * sin(p - i)
             } else alpha = 0.11
             if (!i && !j && !k) a[0] = pos
             if (i === j && j === k && k === 3) a[1] = pos
             if (i === 4 && j === 4 && k === 4) a[2] = pos
           } else {
-            const q = 0.5 - 0.5 * cos(p)
+            const q = Math.min(t / 0.38, (1 - t) / 0.22, 1)
             const flat = [(i + 5 * j - 12) * 0.32, (k - 2) * 0.5, 0]
-            const v = mix(pos, flat, q)
+            const v = taxi(pos, flat, q, [0, 2, 1])
             cube(
               v,
               slice && j === 4 && i === 4 ? 'amber' : slice ? 'blue' : 'pale',
-              0.85 - 0.56 * q,
+              0.85 - 0.56 * ease(q * 3),
               1,
               null,
               roles([!i && !j, k === 4, slice && i === 4 && j === 4]),
@@ -96,7 +95,7 @@ export function model(f, scene, id) {
     for (const i of range(n))
       for (const j of range(n)) {
         const step = 5.7 / n
-        const pos = [(j - (n - 1) / 2) * step, i === j ? 0.22 + 0.62 * u : 0, (i - (n - 1) / 2) * step]
+        const pos = [(j - (n - 1) / 2) * step, i === j ? 0.25 : 0, (i - (n - 1) / 2) * step]
         cube(
           pos,
           i !== j ? 'pale' : i === n - 1 ? 'amber' : 'blue',
@@ -129,14 +128,12 @@ export function model(f, scene, id) {
         if (scene === 'matrix') {
           if (i === 2 || j === 3) {
             color = i === 2 ? 'blue' : 'ink'
-            v[1] += 0.35 * u
           }
-          if (end) v[1] += 0.4
         } else if (scene === 'identity') {
           glyph = i === j ? 1 : 0
           if (i === j) {
             color = 'ink'
-            v[1] += 0.65 + 0.38 * cos(p - 0.6 * i)
+            v[1] += 0.33
           }
           left = i === 3 && !j
           right = i === 1 && j === 1
@@ -145,7 +142,7 @@ export function model(f, scene, id) {
           glyph = !i && !j ? '×' : i * j || i || j
           if (!j || !i) color = !j ? 'blue' : 'ink'
           if (i && j) {
-            v[1] = i * j * (0.05 + 0.05 * u)
+            v[1] = i * j * 0.052
             color = 'blue'
           }
           left = i === 4 && !j
@@ -158,7 +155,7 @@ export function model(f, scene, id) {
             v[2] += 0.25 * Math.sign(r)
           }
           if (i >= n - 3 && j >= n - 3) {
-            v[1] = 0.5 + 1.2 * u
+            v[1] = 0.34
             color = 'blue'
           } else if (b && i < 3 && j >= 3) color = 'sky'
           left = i === n - 1 && j === n - 3
@@ -169,7 +166,7 @@ export function model(f, scene, id) {
             const active = (j + 2 * i) % 5 === 0 || i === j
             if (active) {
               color = 'blue'
-              v[1] = 0.35 + 0.33 * cos(p + 0.8 * i)
+              v[1] = 0.23
             }
             glyph = active ? (id === 'ii-sparse-transitions' && i !== 0 ? '½' : 1) : 0
             left = i === 3 && j === 3
@@ -177,20 +174,23 @@ export function model(f, scene, id) {
             end = i === 4 && j === 2
           } else if ((j + 2 * i) % 5 === 0 || i === j) {
             color = 'blue'
-            v[1] = 0.35 + 0.33 * cos(p + 0.8 * i)
+            v[1] = 0.23
           }
           if (scene === 'sort') {
             const bit = [1, 0, 0, 1, 0][j]
             const target = [3, 0, 1, 4, 2][j]
             glyph = bit
-            v[0] = mix([v[0]], [(target - 2) * 1.19], u)[0]
-            v[1] = bit * 1.55 * Math.sin(PI * u)
+            // Lift the ones, slide zeroes into their bucket, then lower the ones.
+            const q = Math.min(t / 0.78, (1 - t) / 0.18, 1)
+            const travel = bit ? ease((q - 0.56) / 0.24) : ease((q - 0.27) / 0.25)
+            v[0] += (target - j) * 1.19 * travel
+            v[1] = bit * 1.4 * ease((q - 0.09) / 0.16) * ease((1 - q) / 0.18)
             color = bit ? 'amber' : 'blue'
             left = i === 4 && j === 1
             right = !i && j === 4
             end = i === 3 && j === 3
           }
-          if (scene === 'round') v[1] = 0.15 * i + 0.2 * u
+          if (scene === 'round') v[1] = 0.13 * i
         }
         if (left) a[0] = v
         if (right) a[1] = v
@@ -213,10 +213,10 @@ export function model(f, scene, id) {
     return a
   }
   if (id === 'i-convexity') {
-    // A moving chord of H(t)=t². The gap from its midpoint to the graph
+    // A fixed chord of H(t)=t². The gap from its midpoint to the graph
     // demonstrates the midpoint inequality at each instant of the loop.
     const value = (t) => [t, 0.44 * t * t - 1.85, 0]
-    const r = 1.65 + 1.25 * u
+    const r = 2.4
     const x = value(-r),
       y = value(r),
       m = value(0)
@@ -236,7 +236,7 @@ export function model(f, scene, id) {
     const o = [0, 0, 0],
       l = [-2.7, 1.1, -1.6],
       r = [2.7, 0.9, 0.9]
-    const q = mix(o, l, 0.42 + 0.54 * u)
+    const q = mix(o, l, 0.62)
     rod(
       l,
       l.map((v) => -v),
@@ -262,8 +262,8 @@ export function model(f, scene, id) {
       ? [[-3.55, -1, 2.5], b, [3.55, -1, -2.5], c]
       : [o, b, b.map((v, i) => v + c[i] - o[i]), c]
     const [g0, g1, g2, g3] = grid
-    const q = project ? [-2, -1, 0.5] : mix(o, b, 0.55 + 0.42 * u)
-    const r = project ? [1, 1.4 + 1.2 * u, 0] : mix(o, c, 0.95 - 0.35 * u)
+    const q = project ? [-2, -1, 0.5] : mix(o, b, 0.82)
+    const r = project ? [1, 2.15, 0] : mix(o, c, 0.78)
     const z = q.map((v, i) => v + r[i] - o[i])
     sheet(grid)
     for (const i of range(9)) {
@@ -284,20 +284,28 @@ export function model(f, scene, id) {
 }
 
 function graph(f, scene, id) {
-  const { phase: p, wave: u, ball, rod, sheet, cube } = f
+  const { phase: p, ball, rod, sheet, cube } = f
+  const beat = ((p / (2 * PI)) * 3) % 3,
+    focus = Math.floor(beat)
+  const progress = ease((beat - focus - 0.15) / 0.66)
   const L = [-3, -0.85, 1],
     H = [0.55, 2.5, -1],
     R = [3, -1.1, 0.5],
     O = [0, 0, 0]
-  function travel(a, b, j, c, group) {
-    const t = (p / (2 * PI) + j) % 1
-    ball(mix(a, b, t), c, 0.125 * Math.min(1, t * 10, (1 - t) * 10), group)
-  }
-  function wire(a, b, c = 'blue', j = 0, group) {
+  const wires = []
+  function wire(a, b, c = 'blue', group) {
     rod(a, b, c, 0.065, false, group)
-    travel(a, b, j, c, group)
+    wires.push({ a, b, group })
   }
   function pins(a, b, c) {
+    const pin = [a, b, c][focus]
+    const path =
+      wires.find((w) => w.group?.includes(focus) && (w.a === pin || w.b === pin)) ??
+      wires.find((w) => !w.group && (w.a === pin || w.b === pin))
+    // The arithmetic junctions already carry their own numerical value.
+    if (path && id !== 'i-bilinear-products' && progress > 0 && progress < 1) {
+      ball(mix(path.a, path.b, progress), 'sky', 0.115, [focus])
+    }
     return [ball(a, 'blue', 0.34), ball(b, 'ink', 0.34), ball(c, 'amber', 0.34)]
   }
   if (['triangle', 'mid', 'plane', 'cut', 'cycle', 'hex', 'square', 'sphere'].includes(scene)) {
@@ -317,7 +325,7 @@ function graph(f, scene, id) {
         [-3.9, -1.55, 3],
       ])
     if (scene === 'cut') {
-      const x = 0.88 + u
+      const x = 1.35
       sheet([
         [x, -2, -2],
         [x, 3, -2],
@@ -332,13 +340,13 @@ function graph(f, scene, id) {
       if (scene === 'cut') group = i === 0 ? [0] : [1]
       if (scene === 'cycle') group = roles([true, i === 1, id === 'i-wire-cost'])
       if (id === 'i-the-modular-plane' && i === 0) group = [2]
-      wire(v, b, ['blue', 'sky', 'amber'][i % 3], i / n, group)
+      wire(v, b, ['blue', 'sky', 'amber'][i % 3], group)
       ball(v, 'sky', 0.255)
       if (scene === 'sphere' || scene === 'hex') rod(v, nodes[(i + Math.floor(n / 2)) % n], 'sky', 0.035)
     })
     if (scene === 'mid') {
       const m = mix(L, R, 0.5)
-      wire(H, m, 'ink', 0, [1, 2])
+      wire(H, m, 'ink', [1, 2])
       return pins(L, H, m)
     }
     if (scene === 'square') {
@@ -355,16 +363,16 @@ function graph(f, scene, id) {
       scene === 'steps' ? Math.floor(i / 2) - 1.5 : scene === 'curve' ? 1.65 * sin((i * PI) / 6) : 0,
       1.5 - i * 0.5,
     ])
-    if (id === 'i-an-interior-site') row[3] = mix(row[0], row[6], 0.36 + 0.28 * u)
+    if (id === 'i-an-interior-site') row[3] = mix(row[0], row[6], 0.42)
     row.forEach((v, i) => {
       ball(v, 'sky', 0.17)
-      if (i) wire(row[i - 1], v, 'blue', i / 6)
+      if (i) wire(row[i - 1], v, 'blue')
     })
     if (scene === 'parallel' || scene === 'probe') {
       const row2 = row.map(([x, y, z]) => [x, y + 1.9, z - 1])
       row2.forEach((v, i) => {
         ball(v, 'sky', 0.17)
-        if (i) wire(row2[i - 1], v, 'ink', i / 6)
+        if (i) wire(row2[i - 1], v, 'ink')
       })
       if (scene === 'probe') {
         wire(row[0], row2[3], 'ink')
@@ -390,11 +398,11 @@ function graph(f, scene, id) {
           if (j) {
             const prev = nodes[j - 1],
               tree = scene === 'tree'
-            wire(prev[tree ? 2 * i : i], v, 'blue', i * 0.25)
+            wire(prev[tree ? 2 * i : i], v, 'blue')
             if (tree || (scene === 'network' && i < 3 && id !== 'ii-independent-components'))
-              wire(prev[tree ? 2 * i + 1 : i + 1], v, 'sky', j * 0.25)
+              wire(prev[tree ? 2 * i + 1 : i + 1], v, 'sky')
           }
-          if (scene === 'lattice' && i) wire(row[i - 1], v, 'sky', i * 0.25)
+          if (scene === 'lattice' && i) wire(row[i - 1], v, 'sky')
         }),
       )
       return pins(nodes[0][0], nodes[2].at(-1), nodes[0].at(-1))
@@ -406,16 +414,6 @@ function graph(f, scene, id) {
       rod(l, O, 'blue')
       rod(h, O, 'ink')
       rod(O, r, 'amber')
-      // A moving highlight follows the operands into the sum.
-      const t = ((p / (2 * PI)) * 3) % 3
-      const stage = Math.min(2, Math.floor(t))
-      const [start, end] = [
-        [l, O],
-        [h, O],
-        [O, r],
-      ][stage]
-      const fraction = t - stage
-      ball(mix(start, end, fraction), ['blue', 'ink', 'amber'][stage], 0.1 * sin(PI * fraction))
       return pins(l, h, r)
     }
     if (scene === 'split') {
@@ -455,19 +453,20 @@ function graph(f, scene, id) {
         : i === 1
           ? 'ink'
           : 'blue'
-      const path = (t) =>
-        mix(l, r, t).map((v, j) =>
-          j === 2 ? v + sin(PI * t) * (i - 2) * (scene === 'paths' ? 1.3 : 0.65) : v,
-        )
-      if (i === selected) midpoint = path(0.5)
+      const z = scene === 'paths' ? (i - 2) * 0.78 : 0
+      const bend = (i - 1.5) * 0.48
+      const path = [l, [l[0], l[1], z], [bend, l[1], z], [bend, r[1], z], [r[0], r[1], z], r]
+      if (i === selected) midpoint = along(path, 0.5)
       const group = pair
         ? [i === 1 ? 1 : 2]
         : roles([i === selected, scene === 'paths' ? i === selected : true, i === selected])
-      for (const j of range(16)) rod(path(j / 16), path((j + 1) / 16), c, 0.04, false, group)
+      path.slice(1).forEach((point, j) => {
+        if (point.some((v, k) => v !== path[j][k])) rod(path[j], point, c, 0.044, false, group)
+      })
       cube(l, c, 0.45)
       cube(r, c, 0.45)
-      const t = (p / (2 * PI) + i * 0.12) % 1
-      ball(path(t), c, 0.19 * Math.min(1, t * 9, (1 - t) * 9), group)
+      const active = pair ? (focus === 2 ? 0 : 1) : selected
+      if (i === active && progress > 0 && progress < 1) ball(along(path, progress), c, 0.16, [focus])
     }
     if (pair) return [rows[1][0], rows[1][1], rows[0][1]]
     return [

@@ -1,3 +1,4 @@
+import { modules } from '../src/slides/groups.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -8,7 +9,7 @@ import katex from 'katex'
 import { slides } from '../src/slides/catalog.js'
 import { model } from '../src/slides/geometry.js'
 import books from '../src/books.json' with { type: 'json' }
-import { flagService } from './flags.js'
+import { voteService } from './flags.js'
 
 test('all numbered sections have slides with valid math, source pages, and three animated anchors', () => {
   for (const book of books) {
@@ -47,10 +48,10 @@ test('all numbered sections have slides with valid math, source pages, and three
   }
 })
 
-test('split flags survive reopening, avoid duplicates, reject unknown IDs and support undo', async (t) => {
+test('module votes survive reopening, avoid duplicates, reject unknown IDs and support undo', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'atg-test-'))
   const file = join(dir, 'test.sqlite')
-  let db = flagService(() => slides, file)
+  let db = voteService(() => modules, file)
   const server = createServer((req, res) => db.handle(req, res, () => res.end()))
   t.after(() => {
     server.close()
@@ -58,19 +59,25 @@ test('split flags survive reopening, avoid duplicates, reject unknown IDs and su
     rmSync(dir, { recursive: true, force: true })
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const api = 'http://127.0.0.1:' + server.address().port + '/api/splits'
-  const url = api + '/' + slides[0].id
-  for (let i = 0; i < 2; i++) assert.equal((await fetch(url, { method: 'PUT' })).status, 200)
+  const origin = 'http://127.0.0.1:' + server.address().port
+  const api = origin + '/api/module-votes'
+  const id = modules[0].key
+  const voter = crypto.randomUUID()
+  const request = (method, key = id, token = voter, from = origin) =>
+    fetch(api + '/' + key, { method, headers: { Origin: from, 'X-Vote-Id': token } })
+  const totals = async () => await (await fetch(api)).json()
+  for (let i = 0; i < 2; i++) assert.deepEqual(await (await request('PUT')).json(), { id, voted: true })
   db.close()
-  db = flagService(() => slides, file)
-  const flags = await (await fetch(api)).json()
-  assert.equal(flags.length, 1)
-  assert.equal(flags[0].concept_id, slides[0].id)
-  assert.equal((await fetch(api + '/bogus', { method: 'PUT' })).status, 404)
-  assert.equal(
-    (await fetch(url, { method: 'DELETE', headers: { Origin: 'https://example.org' } })).status,
-    403,
-  )
-  assert.equal((await fetch(url, { method: 'DELETE' })).status, 200)
-  assert.deepEqual(await (await fetch(api)).json(), [])
+  db = voteService(() => modules, file)
+  assert.deepEqual(await totals(), [{ module_id: id, votes: 1 }])
+  assert.equal((await request('PUT', slides[0].id)).status, 404)
+  assert.equal((await request('PUT', id, 'bogus')).status, 400)
+  assert.equal((await request('DELETE', id, voter, 'https://example.org')).status, 403)
+  const other = crypto.randomUUID()
+  await request('PUT', id, other)
+  assert.deepEqual(await totals(), [{ module_id: id, votes: 2 }])
+  for (let i = 0; i < 2; i++) await request('DELETE')
+  assert.deepEqual(await totals(), [{ module_id: id, votes: 1 }])
+  await request('DELETE', id, other)
+  assert.deepEqual(await totals(), [])
 })

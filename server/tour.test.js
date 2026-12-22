@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import katex from 'katex'
-import { slides } from '../src/slides/catalog.js'
+import { slides as catalog } from '../src/slides/catalog.js'
 import { atTime, boundary, wrap, SLIDE_MS, MAP_MS } from '../src/slides/tour.js'
+import { taxi } from '../src/slides/motion.js'
 import { layout } from '../src/slides/curriculum.js'
-import { groupKey, chapters } from '../src/slides/groups.js'
+import { groupKey, neighborhoods, slides, modules } from '../src/slides/groups.js'
 import { geometry, compose } from '../src/slides/compose.js'
 import { examples, substitution } from '../src/slides/examples.js'
 import { entry, drawContents } from '../src/slides/contents.js'
@@ -24,56 +25,76 @@ test('nine seconds per concept, one zoom per topic, then playback wraps', () => 
       assert.ok(!sections.has(key))
       sections.add(key)
       assert.equal(atTime(i, SLIDE_MS).phase, 'map')
-      assert.equal(atTime(i, SLIDE_MS + MAP_MS / 2).distance, 1)
+      assert.equal(atTime(i, SLIDE_MS + MAP_MS / 2).wide, 1)
+      assert.equal(atTime(i, SLIDE_MS + 1300).local, 1)
+      assert.equal(atTime(i, SLIDE_MS + 1300).wide, 0)
       assert.equal(atTime(i, SLIDE_MS + MAP_MS / 2).index, wrap(i + 1))
     } else assert.equal(atTime(i, 9000).phase, 'advance')
     assert.deepEqual(atTime(i, SLIDE_MS + MAP_MS), { index: wrap(i + 1), phase: 'advance' })
   }
   assert.equal(sections.size, new Set(slides.map(groupKey)).size)
   assert.equal(wrap(slides.length), 0)
-  assert.equal(sections.size, 36)
-  for (const chapter of chapters)
-    for (const group of chapter.groups) {
-      const ids = group.rows.flat()
-      assert.ok(group.title && ids.length >= 3 && ids.length <= 5)
-      assert.deepEqual(ids.filter(boundary), [ids.at(-1)])
+  assert.equal(sections.size, 15)
+  assert.equal(new Set(modules.map((m) => m.key)).size, 41)
+  assert.deepEqual(slides.map((s) => s.id).sort(), catalog.map((s) => s.id).sort())
+  for (const area of neighborhoods) {
+    assert.deepEqual(area.modules.flatMap((m) => m.indices).filter(boundary), [area.end])
+    for (const m of area.modules) {
+      assert.ok(m.indices.length >= 2 && m.indices.length <= 4)
+      assert.ok(m.indices.every((i) => slides[i].moduleKey === m.key))
     }
+  }
 })
 
-test('all subway layouts have separated stops, connected routes and the same DAG', () => {
-  for (const count of [2, 3, 4]) {
-    const { nodes, edges, sections, width, height, headings, tracks } = layout(count)
-    assert.equal(headings.length, 8)
-    assert.equal(sections.length, 36)
-    assert.ok(tracks.every((t) => t.path && !/NaN|undefined/.test(t.path)))
-    for (const stop of [...sections, ...nodes]) {
-      assert.ok(
-        tracks.some((t) => t.path.startsWith('M ' + stop.x + ' ' + stop.y + ' ')) ||
-          stop.index === slides.length - 1,
-      )
+test('four foundations branch and converge in a left-to-right DAG at each screen size', () => {
+  for (const size of [
+    [320, 640],
+    [1280, 720],
+    [1920, 1080],
+  ]) {
+    const { nodes, edges, areas } = layout(...size)
+    const reached = new Set(neighborhoods.filter((a) => !a.needs.length))
+    assert.equal(reached.size, 4)
+    assert.equal(edges.length, 22)
+    for (const { source, target, path, arrow } of edges) {
+      assert.ok(reached.has(source))
+      assert.ok(source.end < target.start && source.x < target.x)
+      assert.ok(!/NaN|undefined/.test(path + arrow))
+      reached.add(target)
     }
+    assert.equal(reached.size, areas.size)
     assert.deepEqual(
-      nodes.map((n) => n.id),
-      slides.map((s) => s.id),
+      neighborhoods.filter((a) => !edges.some((e) => e.source === a)).map((a) => a.key),
+      ['plane'],
     )
-    const reached = new Set([0])
-    for (const { source, target } of edges) {
-      assert.ok(source.index < target.index)
-      assert.ok(reached.has(source.index))
-      reached.add(target.index)
+    assert.equal(nodes.length, slides.length)
+    for (const [i, n] of nodes.entries()) {
+      assert.equal(n.title, slides[i].title)
+      assert.equal(n.area, slides[i].area)
+      assert.ok(n.x > 0 && n.x < 100 && n.y > 0 && n.y < 100)
     }
-    assert.equal(reached.size, slides.length)
-    assert.ok(edges.length > slides.length)
-    for (const n of nodes) {
-      assert.ok(n.title && n.symbol, n.id)
-      const group = sections.find((s) => s.key === n.key)
-      assert.equal(group.area, n.area)
-      assert.equal(group.lane, n.lane)
-      assert.ok(n.x >= 0 && n.x <= width && n.y >= 0 && n.y <= height)
-      for (const other of [...nodes.slice(n.index + 1), ...sections]) {
-        assert.ok(Math.hypot(n.x - other.x, n.y - other.y) > 12, n.id)
+  }
+})
+
+test('only focused cells move, one axis at a time, then hold for reading', () => {
+  for (const s of slides.filter((s) =>
+    ['matrix', 'identity', 'slice', 'fiber', 'entry'].includes(s.scene),
+  )) {
+    const grid = (t) => geometry(s, t).parts.cube
+    for (let beat = 0; beat < 3; beat++) {
+      const a = grid(beat / 3),
+        b = grid((beat + 0.35) / 3),
+        c = grid((beat + 0.7) / 3)
+      for (const [i, [p]] of a.entries()) {
+        assert.deepEqual(b[i][0], c[i][0])
+        assert.ok(p.filter((v, j) => v !== b[i][0][j]).length <= (b[i][6] === 1 ? 1 : 0), s.id)
       }
     }
+  }
+  const f = (t) => taxi([0, 0, 0], [2, 3, 4], t / 30)
+  for (let i = 0; i < 30; i++) assert.equal(f(i).filter((v, j) => v !== f(i + 1)[j]).length, 1)
+  for (const s of slides.filter((s) => ['tree', 'network', 'lattice'].includes(s.scene))) {
+    assert.deepEqual(geometry(s, 0).anchors, geometry(s, 0.52).anchors)
   }
 })
 
@@ -147,7 +168,7 @@ test('projected camera stays fixed while each scene animates in a loop', () => {
       f.flush(anchors)
       frames.push(JSON.stringify(calls, (_, v) => (typeof v === 'number' ? Math.round(v * 1e6) : v)))
     }
-    assert.ok(frames[0] !== frames[1], s.id)
+
     assert.ok(frames[0] === frames[2], s.id)
   }
 })

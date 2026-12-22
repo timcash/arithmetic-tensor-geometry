@@ -1,10 +1,6 @@
+import { ease } from './motion.js'
 import { colors, tint } from './colors.js'
 import { examples, reusesProduct } from './examples.js'
-
-export const ease = (value) => {
-  const t = Math.max(0, Math.min(1, value))
-  return t * t * (3 - 2 * t)
-}
 
 // Consecutive items in a tensor have consecutive addresses even when the
 // geometry is rearranged. A 5x5 slice starts at 1, 26, 51, 76 or 101.
@@ -61,20 +57,25 @@ export function openCells(layer, t) {
   const tensor = parts.cube.length === 125
   const reveal = ease(u / 0.24) * ease((1 - u) / 0.18)
   parts.cube.forEach((cube, n) => {
-    const [pos, , size, opacity = 1, glyph, group] = cube
+    const [pos, , , opacity = 1, glyph, group] = cube
     const selected = group ? group.includes(beat) : pos === anchors[beat]
     const value = cell(slide, n, glyph)
     cube[4] = value
     cube[6] = selected ? 1 : tensor ? 0.18 : 0.53
-    if (selected) {
-      const peak = pos === anchors[beat]
-      const offset = peak ? 0.34 : 0.11
-      pos[1] += offset * reveal
-      if (peak) cube[2] = size * (1 + 0.095 * reveal)
-    } else if (tensor) {
-      cube[3] = opacity * (1 - 0.72 * reveal)
-    } else {
-      cube[3] = opacity * (1 - 0.19 * reveal)
+    if (!selected) {
+      cube[3] = opacity * (tensor ? 0.27 : 0.88)
+    } else if (slide.scene !== 'flatten' && slide.scene !== 'sort') {
+      // Pull out the highlighted row, column or slab on exactly one axis.
+      if (slide.scene === 'slice' && beat === 0) pos[0] += 1.12 * reveal
+      else if (slide.scene === 'fiber') pos[2] += (beat === 1 ? 0.24 : 1.05) * reveal
+      else if (slide.scene === 'entry' && beat === 0) pos[0] += 0.7 * reveal
+      else if (!(
+        (slide.scene === 'block' && beat === 0) ||
+        (slide.scene === 'slice' && beat === 1) ||
+        (slide.scene === 'crop' && beat === 1)
+      )) {
+        pos[1] += (tensor ? 0.16 : 0.25) * reveal
+      }
     }
   })
 }
@@ -156,7 +157,7 @@ export function drawContents(ctx, f, layer, anchors, t, focus, blend, previous) 
     }
     const output = example.operation && i === 2
     const arrival = output ? ease((phase - 2.56) / 0.25) : 1
-    const radius = r * (1 + 0.56 * reveal)
+    const radius = r * (1 + 0.22 * reveal)
     const prior = old?.values[carry ? 2 - i : i]
     const preserve = prior === example.values[i]
     const fadeIn = preserve ? 1 : ease((blend - 0.4) / 0.6)

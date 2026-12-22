@@ -1,3 +1,4 @@
+import { taxi } from './motion.js'
 import { openCells } from './contents.js'
 import { reusesProduct } from './examples.js'
 import { model } from './geometry.js'
@@ -36,8 +37,12 @@ export function compose(f, from, to, t) {
   const incoming = new Map(),
     outgoing = new Map()
   function join(a, b, arc = 0) {
-    const pos = a.map((v, i) => lerp(v, b[i], t))
-    pos[1] += arc * Math.sin(Math.PI * t)
+    const via = [a[0], a[1] + arc, a[2]]
+    const pos = arc
+      ? t < 0.25
+        ? taxi(a, via, t * 4, [1])
+        : taxi(via, b, (t - 0.25) / 0.75, [0, 2, 1])
+      : taxi(a, b, t)
     incoming.set(b, pos)
     outgoing.set(a, pos)
   }
@@ -51,7 +56,7 @@ export function compose(f, from, to, t) {
   ) {
     cells.forEach((cell, i) => {
       const prev = old[i]
-      join(prev[0], cell[0])
+      incoming.set(cell[0], taxi(prev[0], cell[0], t))
       cell[2] = lerp(prev[2], cell[2], t)
       cell[3] = lerp(prev[3] ?? 1, cell[3] ?? 1, t)
       if (cell[4] !== prev[4]) {
