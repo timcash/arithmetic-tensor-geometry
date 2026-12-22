@@ -2,16 +2,24 @@ import { useLayoutEffect, useRef } from 'react'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import { frame } from './paint.js'
-import { model } from './geometry.js'
+import { geometry, compose } from './compose.js'
+import { groupKey } from './groups.js'
+import { SLIDE_MS } from './tour.js'
 
-import { colors, formula } from './colors.js'
-export default function Scene({ slide, playing, time }) {
+import { colors } from './colors.js'
+export default function Scene({ slide, playing, time, focus }) {
   const canvas = useRef(null)
   const labels = useRef([])
   const state = useRef({ angle: [0, 0] })
   useLayoutEffect(() => {
-    state.current = { angle: [0, 0] }
-  }, [slide])
+    const st = state.current
+    if (st.last?.slide !== slide) {
+      st.from = st.last && groupKey(st.last.slide) === groupKey(slide) ? st.last : null
+      if (!st.from) st.angle = [0, 0]
+    }
+    st.focus = focus
+    if (st.last?.slide === slide) st.redraw?.()
+  }, [slide, focus])
   useLayoutEffect(() => {
     const el = canvas.current,
       ctx = el.getContext('2d')
@@ -25,9 +33,22 @@ export default function Scene({ slide, playing, time }) {
     function draw() {
       if (!boxes || !w || !h) return
       ctx.clearRect(0, 0, w, h)
-      const f = frame(ctx, w, h, time.current, st.angle, slide.scene)
-      const anchors = model(f, slide.scene, slide.id)
-      f.flush(anchors)
+      const progress = Math.min(1, (time.current * SLIDE_MS) / 850)
+      const blend = progress * progress * (3 - 2 * progress)
+      if (blend >= 1) st.from = null
+      const f = frame(
+        ctx,
+        w,
+        h,
+        time.current,
+        st.angle,
+        slide.scene,
+        st.focus,
+        st.from?.slide.scene,
+        blend,
+      )
+      st.last = geometry(slide, time.current)
+      const anchors = compose(f, st.from, st.last, blend)
       labels.current.forEach((label, i) => {
         const { x, y } = f.project(anchors[i])
         const box = boxes[i]
@@ -35,10 +56,11 @@ export default function Scene({ slide, playing, time }) {
         const lower = w < 640 && !label.classList.contains('l1')
         const ax = lower ? box.left + box.width * 0.5 : left ? box.right + 10 : box.left - 10
         const ay = lower ? box.top - 8 : box.top + box.height * 0.42
-        const c = colors[i]
+        const active = st.focus === i
+        const c = active ? colors[i] : '#858585'
         ctx.strokeStyle = c
-        ctx.lineWidth = 1.15
-        ctx.globalAlpha = 0.76
+        ctx.lineWidth = active ? 1.6 : 1
+        ctx.globalAlpha = active ? 0.9 : 0.43
         ctx.beginPath()
         ctx.moveTo(ax, ay)
         if (lower) ctx.lineTo(ax, ay - 15)
@@ -46,8 +68,14 @@ export default function Scene({ slide, playing, time }) {
         ctx.lineTo(x, y)
         ctx.stroke()
         ctx.globalAlpha = 1
+        if (active) {
+          ctx.beginPath()
+          ctx.arc(x, y, 13, 0, Math.PI * 2)
+          ctx.fillStyle = c + '26'
+          ctx.fill()
+        }
         ctx.beginPath()
-        ctx.arc(x, y, 4.4, 0, Math.PI * 2)
+        ctx.arc(x, y, active ? 5 : 3, 0, Math.PI * 2)
         ctx.fillStyle = c
         ctx.fill()
         ctx.strokeStyle = '#fff'
@@ -96,16 +124,18 @@ export default function Scene({ slide, playing, time }) {
       st.angle = [0, 0]
       draw()
     }
+    st.redraw = draw
     const ro = new ResizeObserver(resize)
     ro.observe(el)
     labels.current.forEach((node) => ro.observe(node))
     resize()
     if (playing) raf = requestAnimationFrame(tick)
     return () => {
+      st.redraw = null
       ro.disconnect()
       cancelAnimationFrame(raf)
     }
-  }, [slide, playing, time])
+  }, [slide, playing, time, focus])
   return (
     <>
       <canvas
@@ -121,13 +151,14 @@ export default function Scene({ slide, playing, time }) {
               ? [0, 2, 1][i]
               : i)
           }
-          style={{ color: colors[i] }}
+          style={{ color: focus === i ? colors[i] : '#626262' }}
+          data-active={focus === i}
           key={i}
           ref={(el) => (labels.current[i] = el)}
         >
           <div
             dangerouslySetInnerHTML={{
-              __html: katex.renderToString(formula(slide, i), {
+              __html: katex.renderToString(slide.tags[i][0], {
                 throwOnError: false,
                 output: 'htmlAndMathml',
               }),

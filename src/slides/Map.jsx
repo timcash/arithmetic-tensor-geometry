@@ -1,11 +1,11 @@
 import { memo } from 'react'
-import { sectionKey } from './tour'
+import { groupKey } from './groups'
 import { slides } from './catalog'
 
 export default memo(function Curriculum({ graph, index, go }) {
   const { nodes, headings, sections, width, height, cardWidth, cardHeight, edges } = graph
   const at = (x, y) => ({ left: (x / width) * 100 + '%', top: (y / height) * 100 + '%' })
-  const focus = sectionKey(slides[index])
+  const focus = groupKey(slides[index])
   return (
     <div className="map-world" aria-label="Curriculum map" role="group">
       <div
@@ -27,7 +27,7 @@ export default memo(function Curriculum({ graph, index, go }) {
               markerHeight="9"
               orient="auto"
             >
-              <path d="M0 0 10 5 0 10Z" fill="#7893c3" />
+              <path d="M0 0 10 5 0 10Z" fill="#929292" />
             </marker>
           </defs>
           {sections.map((g) => (
@@ -38,7 +38,7 @@ export default memo(function Curriculum({ graph, index, go }) {
               width={g.w}
               height={g.h}
               rx="12"
-              fill={g.key === focus ? '#cedeff' : '#dfe9fa'}
+              fill={g.key === focus ? '#d5e2ff' : '#e3e3e3'}
             />
           ))}
           {edges.map((e) => (
@@ -47,7 +47,7 @@ export default memo(function Curriculum({ graph, index, go }) {
               d={e.path}
               fill="none"
               markerEnd="url(#tip)"
-              stroke={e.target.index === index ? '#2453e7' : '#92a9cc'}
+              stroke={e.target.index === index ? '#2453e7' : '#ababab'}
               strokeWidth={e.target.index === index ? 3 : 1.8}
             />
           ))}
@@ -57,6 +57,15 @@ export default memo(function Curriculum({ graph, index, go }) {
             <span>
               {g.id} · {g.title}
             </span>
+          </div>
+        ))}
+        {sections.map((g) => (
+          <div
+            key={g.key}
+            className={'topic-title' + (g.key === focus ? ' current' : '')}
+            style={at(g.x + g.w / 2, g.y + 20)}
+          >
+            <span>{g.title}</span>
           </div>
         ))}
         {nodes.map((n) => (

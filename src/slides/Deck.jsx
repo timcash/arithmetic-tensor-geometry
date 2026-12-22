@@ -4,6 +4,7 @@ import { slides } from './catalog'
 import { layout } from './curriculum'
 import { atTime, SLIDE_MS, wrap, boundary } from './tour'
 import Scene from './Scene'
+import Explanation from './Explanation'
 import Curriculum from './Map'
 import './deck.css'
 
@@ -65,7 +66,7 @@ function columns() {
 }
 export default function Deck() {
   const [position, setPosition] = useState(() => ({ index: readHash(), start: performance.now() }))
-  const [view, show] = useState({ index: position.index, map: false })
+  const [view, show] = useState({ index: position.index, map: false, focus: 0 })
   const [count, setCount] = useState(columns)
   const graph = useMemo(() => layout(count), [count])
   const root = useRef(null)
@@ -78,7 +79,7 @@ export default function Deck() {
     history.replaceState(null, '', '#/slides/' + slides[n].id)
     setPosition({ index: n, start: performance.now() })
     time.current = 0
-    show({ index: n, map: false })
+    show({ index: n, map: false, focus: 0 })
   }, [])
   useEffect(() => {
     const resize = () => setCount(columns())
@@ -120,11 +121,13 @@ export default function Deck() {
         return
       }
       const map = state.phase === 'map'
-      if (last !== state.phase + state.index) {
-        show({ index: state.index, map })
-        last = state.phase + state.index
+      const focus = map ? (state.entering ? 0 : 2) : state.focus
+      const key = [state.phase, state.index, focus].join('-')
+      if (last !== key) {
+        show({ index: state.index, map, focus })
+        last = key
       }
-      time.current = map ? 0 : state.progress
+      time.current = map ? (state.entering ? 0 : 1) : state.progress
       const progress = map ? index + 1 : index + state.progress
       fill.style.transform = 'scaleX(' + progress / slides.length + ')'
       if (map) {
@@ -173,11 +176,8 @@ export default function Deck() {
     <main className="deck" ref={root}>
       {view.map && <Curriculum graph={graph} index={view.index} go={go} />}
       <div className="stage" aria-hidden={view.map} inert={view.map}>
-        <Scene slide={slide} time={time} playing={!view.map} />
-        <div className={'lesson ' + (slide.title.length > 20 ? 'long' : '')} key={slide.id}>
-          <h1>{slide.title}</h1>
-          <p>{slide.caption}</p>
-        </div>
+        <Scene slide={slide} focus={view.focus} time={time} playing={!view.map} />
+        <Explanation key={slide.id} slide={slide} focus={view.focus} />
       </div>
       <div className="deck-bottom">
         <div className="timeline">

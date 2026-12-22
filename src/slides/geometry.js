@@ -2,6 +2,7 @@ const { sin, cos, PI } = Math
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t)
 const five = range(5)
+const roles = (conditions) => [0, 1, 2].filter((i) => conditions[i])
 export function model(f, scene, id) {
   const { phase: p, wave: u, cube, rod, ball, sheet } = f
   const a = []
@@ -64,13 +65,28 @@ export function model(f, scene, id) {
             const q = 0.5 - 0.5 * cos(p)
             const flat = [(i + 5 * j - 12) * 0.32, (k - 2) * 0.5, 0]
             const v = mix(pos, flat, q)
-            cube(v, slice && j === 4 && i === 4 ? 'amber' : slice ? 'blue' : 'pale', 0.85 - 0.56 * q)
+            cube(
+              v,
+              slice && j === 4 && i === 4 ? 'amber' : slice ? 'blue' : 'pale',
+              0.85 - 0.56 * q,
+              1,
+              null,
+              roles([!i && !j, k === 4, slice && i === 4 && j === 4]),
+            )
             if (!i && slice && !j) a[0] = v
             if (i === 4 && j === 4 && k === 4) a[1] = v
             if (i === 4 && j === 4 && slice) a[2] = v
             continue
           }
-          cube(pos, color, 0.905, alpha)
+          // A cell can belong to several successive highlights, e.g. a layer and a fiber.
+          const diagonal = i === j && j === k
+          const groups = {
+            slice: [slice, true, slice && i === 4 && j === 2],
+            fiber: [fiber, j === 4, fiber],
+            entry: [slice && j === 2, slice, slice && j === 2 && i === 4],
+            unit: [diagonal, diagonal, diagonal && i === 4],
+          }
+          cube(pos, color, 0.905, alpha, null, roles(groups[scene]))
         }
     return a
   }
@@ -182,7 +198,17 @@ export function model(f, scene, id) {
           a[2] = v
           color = 'amber'
         }
-        cube(v, color, n === 6 ? 1.02 : 1.07, 1, glyph)
+        const block = i >= n - 3 && j >= n - 3
+        const highlights = {
+          matrix: [i === 2, j === 3, end],
+          identity: [i !== j, i === j, end],
+          outer: [!j && i > 0, !i && j > 0, end],
+          block: [true, i < 3 && j >= 3, block],
+          crop: [block, true, block],
+          sort: [j === 1, glyph === 0, glyph === 1],
+          sparse: [left, right, id === 'ii-sparse-transitions' ? i === 4 : end],
+        }[scene]
+        cube(v, color, n === 6 ? 1.02 : 1.07, 1, glyph, highlights && roles(highlights))
       }
     return a
   }
@@ -251,7 +277,7 @@ export function model(f, scene, id) {
     }
     rod(q, z, 'ink', 0.023, true)
     rod(r, z, 'ink', 0.023, true)
-    ball(o, 'ink', 0.18)
+    ball(o, 'sky', 0.18)
     return [q, z, r]
   }
   return graph(f, scene, id)
@@ -263,13 +289,13 @@ function graph(f, scene, id) {
     H = [0.55, 2.5, -1],
     R = [3, -1.1, 0.5],
     O = [0, 0, 0]
-  function travel(a, b, j, c) {
+  function travel(a, b, j, c, group) {
     const t = (p / (2 * PI) + j) % 1
-    ball(mix(a, b, t), c, 0.125 * Math.min(1, t * 10, (1 - t) * 10))
+    ball(mix(a, b, t), c, 0.125 * Math.min(1, t * 10, (1 - t) * 10), group)
   }
-  function wire(a, b, c = 'blue', j = 0, animate = true) {
-    rod(a, b, c, 0.065)
-    if (animate) travel(a, b, j, c)
+  function wire(a, b, c = 'blue', j = 0, group) {
+    rod(a, b, c, 0.065, false, group)
+    travel(a, b, j, c, group)
   }
   function pins(a, b, c) {
     return [ball(a, 'blue', 0.34), ball(b, 'ink', 0.34), ball(c, 'amber', 0.34)]
@@ -301,13 +327,18 @@ function graph(f, scene, id) {
     } else if (n === 3 || scene === 'square') sheet(nodes)
     nodes.forEach((v, i) => {
       const b = nodes[(i + 1) % n]
-      wire(v, b, ['blue', 'sky', 'amber'][i % 3], i / n)
+      let group
+      if (id === 'i-mean-width' || id === 'i-cyclic-differences') group = [i]
+      if (scene === 'cut') group = i === 0 ? [0] : [1]
+      if (scene === 'cycle') group = roles([true, i === 1, id === 'i-wire-cost'])
+      if (id === 'i-the-modular-plane' && i === 0) group = [2]
+      wire(v, b, ['blue', 'sky', 'amber'][i % 3], i / n, group)
       ball(v, 'sky', 0.255)
       if (scene === 'sphere' || scene === 'hex') rod(v, nodes[(i + Math.floor(n / 2)) % n], 'sky', 0.035)
     })
     if (scene === 'mid') {
       const m = mix(L, R, 0.5)
-      wire(H, m, 'ink')
+      wire(H, m, 'ink', 0, [1, 2])
       return pins(L, H, m)
     }
     if (scene === 'square') {
@@ -391,7 +422,7 @@ function graph(f, scene, id) {
       wire(H, O, 'ink')
       wire(O, R, 'amber')
     }
-    cube(O, scene === 'mix' ? 'sky' : 'blue', 1)
+    cube(O, 'sky', 1)
     return pins(L, H, R)
   }
   if (['swap', 'rails', 'paths', 'flow'].includes(scene)) {
@@ -411,6 +442,8 @@ function graph(f, scene, id) {
           [-3, 2 - i, 0],
           [3, scene === 'swap' ? i - 2 : 2 - i, 0],
         ])
+    const selected = scene === 'swap' ? 0 : 4
+    let midpoint
     for (const [i, [l, r]] of rows.entries()) {
       const c = (pair ? i === 0 : scene === 'swap' ? i === 0 : i === 4)
         ? 'amber'
@@ -421,17 +454,21 @@ function graph(f, scene, id) {
         mix(l, r, t).map((v, j) =>
           j === 2 ? v + sin(PI * t) * (i - 2) * (scene === 'paths' ? 1.3 : 0.65) : v,
         )
-      for (const j of range(16)) rod(path(j / 16), path((j + 1) / 16), c, 0.04)
+      if (i === selected) midpoint = path(0.5)
+      const group = pair
+        ? [i === 1 ? 1 : 2]
+        : roles([i === selected, scene === 'paths' ? i === selected : true, i === selected])
+      for (const j of range(16)) rod(path(j / 16), path((j + 1) / 16), c, 0.04, false, group)
       cube(l, c, 0.45)
       cube(r, c, 0.45)
       const t = (p / (2 * PI) + i * 0.12) % 1
-      ball(path(t), c, 0.19 * Math.min(1, t * 9, (1 - t) * 9))
+      ball(path(t), c, 0.19 * Math.min(1, t * 9, (1 - t) * 9), group)
     }
     if (pair) return [rows[1][0], rows[1][1], rows[0][1]]
     return [
-      rows[scene === 'swap' ? 0 : 4][0],
-      rows[scene === 'swap' ? 4 : 0][1],
-      rows[scene === 'swap' ? 0 : 4][1],
+      rows[selected][0],
+      scene === 'paths' ? midpoint : rows[scene === 'swap' ? 4 : 0][1],
+      rows[selected][1],
     ]
   }
   throw Error('Unknown geometry ' + scene)

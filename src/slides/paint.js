@@ -3,9 +3,9 @@ import { Vector3, Euler, Matrix4 } from 'three'
 
 // Orthographic camera. Keep the same projection for the model and its HTML annotations.
 const palette = {
-  pale: ['#fbfdff', '#dfeaff', '#cfdefa', '#a2bde9', '#f5faff', '#7696ca'],
+  pale: ['#ffffff', '#eeeeee', '#dcdcdc', '#bcbcbc', '#ffffff', '#aaaaaa'],
   blue: ['#739aff', '#2d65ff', paints.blue, '#1030c1', '#cddfff', '#163bd2'],
-  sky: ['#b4e5ff', '#7bbdff', '#5a9cfe', '#3360cb', '#e4f7ff', '#6899e4'],
+  sky: ['#ebebeb', '#c8c8c8', '#b0b0b0', '#828282', '#ffffff', '#888888'],
   amber: ['#ffda86', '#ff9849', paints.amber, '#e34a0b', '#fff2be', '#ef792a'],
   ink: ['#91f2df', '#28b8a8', paints.ink, '#005550', '#bcfff6', '#17665c'],
 }
@@ -32,17 +32,7 @@ function polygon(ctx, points, radius, fill, stroke, width = 1) {
   }
 }
 const V = (p) => new Vector3(...p)
-export function frame(ctx, w, h, t, angle, scene) {
-  const narrow = w < 640,
-    compact = w < 940
-  const x0 = w * (compact ? 0.5 : 0.535)
-  const y0 = h * (narrow ? 0.54 : compact ? 0.545 : 0.52)
-  const s = min(
-    w * (narrow ? 0.094 : compact ? 0.065 : 0.06),
-    h * (narrow ? 0.055 : compact ? 0.068 : 0.078),
-  )
-  const phase = t * tau
-  const wave = 0.5 - 0.5 * cos(phase)
+function pose(scene) {
   const planar = [
     'matrix',
     'identity',
@@ -85,8 +75,41 @@ export function frame(ctx, w, h, t, angle, scene) {
     'curve',
     'plane',
   ].includes(scene)
-  const yaw = (planar ? 0.39 : network ? 0.26 : 0.66) + angle[0]
-  const pitch = (planar ? 0.87 : 0.48) + angle[1]
+  return [
+    planar ? 0.39 : network ? 0.26 : 0.66,
+    planar ? 0.87 : 0.48,
+    planar ? -1.7 : network ? -2.65 : -3.45,
+  ]
+}
+export function frame(ctx, w, h, t, angle, scene, focus = 0, previous = scene, blend = 1) {
+  const narrow = w < 640,
+    compact = w < 940
+  const x0 = w * (compact ? 0.5 : 0.535)
+  const y0 = h * (narrow ? 0.54 : compact ? 0.545 : 0.52)
+  const s = min(
+    w * (narrow ? 0.094 : compact ? 0.065 : 0.06),
+    h * (narrow ? 0.055 : compact ? 0.068 : 0.078),
+  )
+  const phase = t * tau
+  const wave = 0.5 - 0.5 * cos(phase)
+  const start = pose(previous)
+  const [yaw, pitch, floor] = pose(scene).map(
+    (v, i) => start[i] + (v - start[i]) * blend + (angle[i] ?? 0),
+  )
+  const active = roleNames[focus]
+  let alpha = 1
+  const linked = ['rank', 'project', 'directions', 'mix', 'fork', 'split', 'probe', 'parallel'].includes(
+    scene,
+  )
+  function material(pos, c, group) {
+    const hit =
+      group !== undefined
+        ? group.includes(focus)
+        : roles.has(pos)
+          ? roles.get(pos) === active
+          : linked && c === active
+    return hit ? palette[active] : c === 'pale' ? palette.pale : palette.sky
+  }
   const rot = new Matrix4().makeRotationFromEuler(new Euler(pitch, -yaw, 0, 'XYZ'))
   function project(p) {
     const v = V(p).applyMatrix4(rot)
@@ -118,21 +141,20 @@ export function frame(ctx, w, h, t, angle, scene) {
     ctx.restore()
   }
   function ground() {
-    const floor = planar ? -1.7 : network ? -2.65 : -3.45
     const pos = project([0, floor, 0])
     ctx.save()
     const grid = ctx.createRadialGradient(x0, pos.y, 0, x0, pos.y, Math.max(w * 0.61, s * 7))
-    grid.addColorStop(0, '#7496d549')
-    grid.addColorStop(0.55, '#7496d52b')
-    grid.addColorStop(1, '#7798da00')
+    grid.addColorStop(0, '#88888842')
+    grid.addColorStop(0.55, '#99999929')
+    grid.addColorStop(1, '#99999900')
     const n = Math.min(110, Math.ceil(w / s) + 15)
     for (let i = -n; i <= n; i++) {
       stroke(project([i, floor, -n]), project([i, floor, n]), grid, 0.75)
       stroke(project([-n, floor, i]), project([n, floor, i]), grid, 0.75)
     }
     ctx.restore()
-    ellipse(x0, pos.y, 5.1 * s, 1.75 * s, '#345dbe36')
-    ellipse(x0, pos.y, 3.6 * s, s, '#4260a833')
+    ellipse(x0, pos.y, 5.1 * s, 1.75 * s, '#22222225')
+    ellipse(x0, pos.y, 3.6 * s, s, '#22222222')
   }
   ground()
   // Draw visible faces in depth order. Highlight the bevel nearest the light.
@@ -154,15 +176,15 @@ export function frame(ctx, w, h, t, angle, scene) {
     })
     .filter((f) => f.normal.z > 0.001)
     .sort((a, b) => a.normal.y - b.normal.y)
-  function cube(pos, c = 'pale', size = 0.9, opacity = 1, glyph = null) {
+  function cube(pos, c = 'pale', size = 0.9, opacity = 1, glyph = null, group) {
     const center = project(pos),
       d = s * size
     queue.push([
       center.z,
       () => {
-        const colors = palette[roles.get(pos) ?? c]
+        const colors = material(pos, c, group)
         const corners = offsets.map((v) => ({ x: center.x + d * v.x, y: center.y - d * v.y }))
-        ctx.globalAlpha = opacity
+        ctx.globalAlpha = (colors === palette[active] ? 1 : opacity) * alpha
         for (const { normal, indices } of front) {
           const a = indices.map((i) => corners[i])
           const top = normal.y > 0.48
@@ -194,25 +216,25 @@ export function frame(ctx, w, h, t, angle, scene) {
             ctx.transform(xAxis.x, -xAxis.y, zAxis.x, -zAxis.y, center.x + d * up.x, center.y - d * up.y)
             ctx.textAlign = 'center'
             ctx.textBaseline = 'middle'
-            ctx.fillStyle = roles.has(pos) ? '#fff' : c === 'pale' ? '#5b719a' : '#071d66'
+            ctx.fillStyle = colors === palette[active] ? '#fff' : '#484848'
             ctx.font = '600 ' + d * 0.42 + 'px Inter, sans-serif'
             ctx.fillText(glyph, 0, 0)
             ctx.restore()
           }
         }
-        ctx.globalAlpha = 1
+        ctx.globalAlpha = alpha
       },
     ])
     return pos
   }
-  function ball(pos, c = 'blue', r = 0.24) {
+  function ball(pos, c = 'blue', r = 0.24, group) {
     if (r < 0.00001) return pos
     const { x, y, z } = project(pos),
       d = r * s
     queue.push([
       z + 0.1,
       () => {
-        const colors = palette[roles.get(pos) ?? c]
+        const colors = material(pos, c, group)
         const g = ctx.createRadialGradient(x - d * 0.32, y - d * 0.42, d * 0.03, x, y, d)
         g.addColorStop(0, '#ffffff')
         g.addColorStop(0.2, colors[0])
@@ -229,11 +251,11 @@ export function frame(ctx, w, h, t, angle, scene) {
     ])
     return pos
   }
-  function rod(p, q, c = 'blue', r = 0.064, dotted = false) {
+  function rod(p, q, c = 'blue', r = 0.064, dotted = false, group) {
     const a = project(p),
       b = project(q),
       d = r * s
-    const colors = palette[c]
+    const colors = material(null, c, group)
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
     const nx = (a.y - b.y) / len,
       ny = (b.x - a.x) / len
@@ -243,8 +265,10 @@ export function frame(ctx, w, h, t, angle, scene) {
     g.addColorStop(1, colors[2])
     queue.push([(a.z + b.z) / 2 - 0.15, () => stroke(a, b, g, d * 2, dotted ? [4, 5] : [])])
   }
-  function sheet(points) {
-    polygon(ctx, points.map(project), 2, '#5986ff22', '#557bf6aa', 1.2)
+  function sheet(points, opacity = 1) {
+    ctx.globalAlpha = opacity
+    polygon(ctx, points.map(project), 2, '#55555518', '#73737382', 1.2)
+    ctx.globalAlpha = 1
   }
   return {
     phase,
@@ -257,10 +281,14 @@ export function frame(ctx, w, h, t, angle, scene) {
     s,
     x0,
     y0,
-    flush(anchors = []) {
+    flush(anchors = [], opacity = 1) {
+      ctx.globalAlpha = alpha = opacity
+      roles.clear()
       anchors.forEach((pos, i) => roles.set(pos, roleNames[i]))
       queue.sort((a, b) => a[0] - b[0])
       for (const [, draw] of queue) draw()
+      queue.length = 0
+      ctx.globalAlpha = alpha = 1
     },
   }
 }

@@ -1,14 +1,14 @@
 .deck {
-  --ink: #122044;
-  --accent: #2453e7;
-  --muted: #4f5e7a;
+  --ink: #1a1a1a;
+  --accent: #242424;
+  --muted: #505050;
   --pad: clamp(24px, 4.5vw, 85px);
   position: fixed;
   inset: 0;
   overflow: hidden;
   isolation: isolate;
   color: var(--ink);
-  background: radial-gradient(ellipse at 58% 46%, #fff 5%, #f3f7ff 61%, #e8effe 100%);
+  background: radial-gradient(ellipse at 58% 46%, #fff 5%, #f6f6f6 61%, #ebebeb 100%);
   user-select: none;
   color-scheme: light;
 }
@@ -39,7 +39,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 16%;
-  background: linear-gradient(transparent, #f0f5ffde 90%);
+  background: linear-gradient(transparent, #f4f4f4de 90%);
   pointer-events: none;
 }
 .lesson {
@@ -47,7 +47,7 @@
   left: var(--pad);
   top: 8%;
   pointer-events: none;
-  width: 35%;
+  width: 34%;
   animation: reveal 0.27s ease-out;
 }
 @keyframes reveal {
@@ -59,31 +59,57 @@
   }
 }
 .lesson h1 {
-  font: 480 clamp(40px, 5.1vw, 94px)/1.02 var(--serif);
+  font: 480 clamp(40px, min(4.9vw, 8.6vh), 94px)/1.02 var(--serif);
   letter-spacing: -0.052em;
   white-space: normal;
   margin: 0;
   text-wrap: balance;
 }
 .lesson.long h1 {
-  font-size: clamp(36px, 4vw, 74px);
+  font-size: clamp(36px, min(4vw, 7.1vh), 74px);
+}
+.equation {
+  font-size: clamp(24px, min(3.05vw, 5.4vh), 58px);
+  margin-top: min(2.3vh, 24px);
+  height: 1.5em;
+  display: flex;
+  align-items: center;
+}
+.equation > span {
+  flex: none;
+  width: max-content;
+  white-space: nowrap;
+  transform: scale(var(--fit, 1));
+  transform-origin: left center;
+}
+.equation .katex {
+  font-size: 1em;
 }
 .lesson p {
+  animation: reveal 0.27s ease-out;
+
   font:
     400 clamp(15px, 1.3vw, 22px)/1.5 Inter,
     sans-serif;
   color: var(--muted);
-  margin-top: 17px;
+  margin: min(1.6vh, 16px) 0 0;
   width: min(100%, 22em);
   text-wrap: pretty;
 }
+.label[data-active='false'] {
+  opacity: 0.62;
+}
+.label[data-active='true'] > span {
+  color: inherit;
+}
 .label {
+  transition: opacity 0.2s;
   position: absolute;
   pointer-events: none;
   line-height: 1.22;
   font-size: clamp(18px, 1.72vw, 30px);
   text-shadow:
-    0 0 5px #f5f8ff,
+    0 0 5px #fafafa,
     0 0 10px white;
 }
 .label > span {
@@ -92,7 +118,7 @@
   font:
     500 clamp(13px, 1.06vw, 19px)/1.3 Inter,
     sans-serif;
-  color: #344362;
+  color: #383838;
 }
 .label .katex {
   font-size: 1.14em;
@@ -135,14 +161,14 @@
   height: 5px;
   position: relative;
   flex: 1;
-  background: #c7d5ef;
+  background: #cdcdcd;
   border-radius: 3px;
 }
 .track i {
   position: absolute;
   top: 0;
   width: 2px;
-  background: #f2f6ff;
+  background: #f6f6f6;
   height: 100%;
 }
 .track .elapsed {
@@ -176,16 +202,16 @@
   height: 46px;
   border-radius: 12px;
   gap: 9px;
-  box-shadow: 0 4px 12px #244ff224;
+  box-shadow: 0 4px 12px #19191920;
 }
 .split:hover {
   color: white;
-  background: #143dd4;
+  background: #494949;
 }
 .split.saved {
   background: white;
   color: var(--accent);
-  border: 1px solid #a7bcfc;
+  border: 1px solid #aaa;
 }
 .notice {
   position: absolute;
@@ -217,6 +243,7 @@
   pointer-events: none;
 }
 .chapter-title,
+.topic-title,
 .map-node {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -226,13 +253,28 @@
   font:
     610 min(calc(var(--font) * 0.94), 1.55cqh) Inter,
     sans-serif;
-  color: #4a5d82;
+  color: #363636;
   letter-spacing: -0.01em;
   text-align: center;
   white-space: nowrap;
 }
+.topic-title {
+  color: #575757;
+  font:
+    580 calc(0.93 * var(--font))/1 Inter,
+    sans-serif;
+  white-space: nowrap;
+}
+.topic-title span {
+  padding: 0 0.55em;
+  background: #e3e3e3;
+}
+.topic-title.current span {
+  background: #d5e2ff;
+  color: #1a47ca;
+}
 .chapter-title span {
-  background: #f3f7ff;
+  background: #f6f6f6;
   padding: 0 0.5em;
 }
 .map-node {
@@ -245,11 +287,11 @@
     sans-serif;
   letter-spacing: -0.02em;
   background: white;
-  border: 1px solid #bccdee;
+  border: 1px solid #c9c9c9;
   border-radius: 0.48em;
   padding: 0 0.65em;
   gap: 0.25em;
-  box-shadow: 0 1px 2px #1b366811;
+  box-shadow: 0 1px 2px #11111111;
   transition:
     background 0.2s,
     color 0.2s,
@@ -261,7 +303,7 @@
 }
 .map-node i {
   font: italic 500 1.22em var(--serif);
-  color: #315bd3;
+  color: #555;
   white-space: nowrap;
 }
 .map-node.in-section {
@@ -290,7 +332,7 @@
   color: var(--accent);
 }
 .map-grid {
-  --font: min(1.02vw, 1.41vh);
+  --font: min(1.02vw, 1.23vh);
 }
 @media (max-aspect-ratio: 13/10) {
   .map-grid {
@@ -303,6 +345,10 @@
   }
 }
 @media (max-width: 940px) {
+  .equation {
+    font-size: min(4.45vw, 4.3vh);
+    margin-top: 1.4vh;
+  }
   .lesson {
     width: 53%;
     top: 6.4%;
@@ -346,6 +392,13 @@
   }
 }
 @media (max-width: 639px) {
+  .equation {
+    font-size: min(7.5vw, 3.9vh);
+    margin-top: 1.1vh;
+  }
+  .l1 {
+    top: 30%;
+  }
   .deck {
     --pad: 5vw;
   }
@@ -366,9 +419,7 @@
     font-size: clamp(12px, 1.9vh, 15px);
     margin-top: 10px;
   }
-  .l1 {
-    top: 26%;
-  }
+
   .l0,
   .l2 {
     top: 78%;
@@ -401,6 +452,10 @@
   }
 }
 @media (max-height: 620px) {
+  .equation {
+    font-size: 5vh;
+    margin-top: 1vh;
+  }
   .lesson {
     top: 5%;
     width: 37%;

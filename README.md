@@ -12,7 +12,7 @@ Run `npm test` to check section coverage, formulas, scene anchors and SQLite per
 
 ## Concept slides
 
-The tour loops through 133 slides across 119 numbered sections. Each slide animates for nine seconds with a fixed camera. A 3.2-second zoom between sections shows the curriculum graph. Its branches illustrate a suggested learning order. The jump back to the first slide is part of playback only.
+The tour loops through 133 slides across 119 numbered sections. Each slide lasts nine seconds. Every three seconds the caption changes and the equation, callout and model highlight the same object. The rest of the scene stays grayscale. Related slides blend within 36 topics of three to five slides. A 3.2-second transition between topics shows the curriculum graph grouped by chapter and topic. Its branches illustrate a suggested learning order. The jump back to the first slide is part of playback only.
 
 - Space or → advances. Press again during the map to skip the transition. Use ← to go back.
 - Drag the timeline to jump to a slide. During the overview, select a card to open it.
@@ -22,7 +22,7 @@ The tour loops through 133 slides across 119 numbered sections. Each slide anima
 
 The local server stores one record per flagged concept in `.data/concepts.sqlite`. Flags are shared by tabs using this server and excluded from Git. Read them at `GET /api/splits`. Use `PUT /api/splits/<id>` to flag a slide or `DELETE /api/splits/<id>` to undo.
 
-To subdivide a concept, edit `src/slides/lessons.js`. Keep the original ID for the first part, assign unique IDs to new parts, and clear the flag after review. Each line has a section number, scene name, title, caption and three formula/label pairs. The geometry in `src/slides/geometry.js` supplies the corresponding 3D anchor points. The renderer in `src/slides/paint.js` uses Three.js transforms and a canvas with orthographic projection.
+To subdivide a concept, edit `src/slides/lessons.js`. Keep the original ID for the first part, assign unique IDs to new parts, and clear the flag after review. Each line has a section number, scene name, title, caption and three formula/label pairs. Add the matching ID, equation and three short explanations to `src/slides/cues.js`. In the equation, `[0]` inserts the first callout’s math and `[0:TeX]` marks a custom term for that same highlight. Use 1 and 2 for the other two highlights. Adjust the topic rows in `src/slides/groups.js` when adding slides. The geometry in `src/slides/geometry.js` supplies the corresponding 3D anchor points. The renderer in `src/slides/paint.js` uses Three.js transforms and a canvas with orthographic projection.
 
 ## Read and edit
 
