@@ -4,10 +4,9 @@ import { cue } from './cues'
 import { examples, substitution } from './examples.js'
 import { colors } from './colors'
 
-export default function Explanation({ slide, focus }) {
+export function Equation({ slide, focus }) {
   const equation = useRef(null)
-  const calculation = substitution(slide.id, colors[2])
-  const { caption, math } = cue(slide, focus, colors[focus])
+  const { math } = cue(slide, focus, colors[focus])
   useLayoutEffect(() => {
     const box = equation.current
     const fit = () => {
@@ -22,13 +21,19 @@ export default function Explanation({ slide, focus }) {
     return () => observer.disconnect()
   }, [math])
   return (
+    <div className="equation" ref={equation}>
+      <span dangerouslySetInnerHTML={{ __html: katex.renderToString(math, { throwOnError: false }) }} />
+    </div>
+  )
+}
+
+export default function Explanation({ slide, focus }) {
+  const calculation = substitution(slide.id, colors[2])
+  const { caption } = cue(slide, focus, colors[focus])
+  return (
     <div className={'lesson ' + (slide.title.length > 20 ? 'long' : '')}>
       <h1>{slide.title}</h1>
-      <div className="equation" ref={equation}>
-        <span
-          dangerouslySetInnerHTML={{ __html: katex.renderToString(math, { throwOnError: false }) }}
-        />
-      </div>
+      <Equation slide={slide} focus={focus} />
       <p key={focus}>{caption}</p>
       {focus === 2 && calculation && (
         <div

@@ -1,8 +1,8 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react'
 import { Check, Split } from 'lucide-react'
-import { slides } from './groups'
+import { slides, neighborhoods, modules } from './groups'
 import { layout, cameraStyles } from './curriculum'
-import { atTime, SLIDE_MS, wrap, boundary } from './tour'
+import { atTime, wrap, areaOf, nextPage } from './tour'
 import Scene from './Scene'
 import Explanation from './Explanation'
 import Curriculum from './Map'
@@ -10,34 +10,49 @@ import { useVotes } from './votes'
 import './deck.css'
 
 function readHash() {
-  return Math.max(
-    0,
-    slides.findIndex((s) => s.id === location.hash.split('/')[2]),
-  )
+  const [, type, id] = location.hash.split('/')
+  const slide = slides.findIndex((s) => s.id === id)
+  if (type === 'slides' && slide >= 0) return [slide, 'slide']
+  const area = neighborhoods.find((a) => a.key === id)
+  if (type === 'areas' && area) return [area.start, 'hood']
+  const mod = modules.find((m) => m.key === id)
+  if (type === 'modules' && mod) return [mod.indices[0], 'module']
+  return [area?.start ?? 0, 'atlas']
+}
+function link(index, phase) {
+  const s = slides[index]
+  if (phase === 'hood') return 'areas/' + s.area
+  if (phase === 'atlas') return 'map/' + s.area
+  if (phase === 'module' || phase === 'bridge') return 'modules/' + s.moduleKey
+  return 'slides/' + s.id
 }
 
 const screenSize = () => [innerWidth * 0.92, innerHeight * 0.82]
+const startPage = (i, phase = 'slide') => ({ index: wrap(i), phase, start: performance.now() })
 export default function Deck() {
-  const [position, setPosition] = useState(() => ({ index: readHash(), start: performance.now() }))
-  const [view, show] = useState({ index: position.index, map: false, focus: 0 })
+  const [position, setPosition] = useState(() => startPage(...readHash()))
+  const [view, show] = useState(() => atTime(position.index, 0, position.phase))
   const [size, resizeMap] = useState(screenSize)
-  const [inspect, setInspect] = useState(null)
   const graph = useMemo(() => layout(...size), [size])
   const root = useRef(null)
-  const time = useRef(0)
+  const time = useRef({ progress: 0, blend: 1, labels: 1 })
+  const resume = useRef(null)
   const slide = slides[view.index]
+  const model = slides[view.model ?? view.index]
+  const map = view.phase !== 'slide'
+  const inspect = ['explore', 'back', 'unfold'].includes(view.phase)
+  const canVote = !map || view.heading === 'module'
   const { voted, split, notice, busy, available } = useVotes(slide)
-  const go = useCallback((i) => {
-    setInspect(null)
-    const n = wrap(i)
-    history.replaceState(null, '', '#/slides/' + slides[n].id)
-    setPosition({ index: n, start: performance.now() })
-    time.current = 0
-    show({ index: n, map: false, focus: 0 })
+  const go = useCallback((i, phase = 'slide') => {
+    const page = startPage(i, phase)
+    if (!['explore', 'back', 'enter', 'exit', 'unfold'].includes(phase)) {
+      history.replaceState(null, '', '#/' + link(page.index, phase))
+    }
+    setPosition(page)
   }, [])
   useEffect(() => {
     const resize = () => resizeMap(screenSize())
-    const change = () => go(readHash())
+    const change = () => go(...readHash())
     window.addEventListener('hashchange', change)
     window.addEventListener('resize', resize)
     return () => {
@@ -47,26 +62,20 @@ export default function Deck() {
   }, [go])
   useEffect(() => {
     sessionStorage.setItem('atg-slide', slide.id)
-    document.title = slide.title + ' · Arithmetic Tensor Geometry'
-    return () => {
-      document.title = 'Arithmetic Tensor Geometry'
-    }
-  }, [slide])
+    const name =
+      view.heading === 'atlas'
+        ? 'Curriculum map'
+        : view.heading === 'hood'
+          ? areaOf(view.index).title
+          : view.heading === 'module'
+            ? slide.module
+            : slide.title
+    document.title = name + ' · Arithmetic Tensor Geometry'
+  }, [slide, view.heading, view.index])
   useLayoutEffect(() => {
-    const el = root.current
-    const stage = el.querySelector('.stage')
-    const fill = el.querySelector('.elapsed')
-    const index = position.index
-    const camera = (i, local, wide) => {
-      const styles = cameraStyles(graph, i, local, wide)
-      for (const [property, value] of Object.entries(styles)) el.style.setProperty(property, value)
-    }
-    if (inspect) {
-      camera(inspect.index, 1, inspect.level === 'local' ? 0 : 1)
-      stage.style.opacity = 0
-      show({ index: inspect.index, level: inspect.level, map: true, focus: 0 })
-      return
-    }
+    const el = root.current,
+      fill = el.querySelector('.elapsed')
+    const { index, phase } = position
     let raf,
       last,
       hidden = document.hidden ? performance.now() : null
@@ -79,36 +88,26 @@ export default function Deck() {
       }
     }
     function tick(now) {
-      const state = atTime(index, Math.max(0, (hidden ?? now) - start))
+      const state = atTime(index, Math.max(0, (hidden ?? now) - start), phase)
       if (state.phase === 'advance') {
-        go(state.index)
+        go(...state.next)
         return
       }
-      const map = state.phase === 'map'
-      const focus = map ? (state.entering ? 0 : 2) : state.focus
-      const level = map && state.wide < 0.45 ? 'local' : 'wide'
-      const key = [state.phase, state.index, focus, level].join('-')
+      time.current.progress = state.progress
+      time.current.blend = state.blend
+      const progress = index + (phase === 'slide' ? state.progress : phase === 'exit' ? 1 : 0)
+      fill.style.transform = 'scaleX(' + progress / slides.length + ')'
+      if (phase !== 'slide') {
+        const styles = cameraStyles(graph, state)
+        for (const [property, value] of Object.entries(styles)) el.style.setProperty(property, value)
+        time.current.labels = styles['--labels']
+      } else time.current.labels = 1
+      const key = [state.focus, state.branch].join('/')
       if (last !== key) {
-        show({ index: state.index, map, focus, level })
+        show(state)
         last = key
       }
-      time.current = map ? (state.entering ? 0 : 1) : state.progress
-      const progress = map ? index + 1 : index + state.progress
-      fill.style.transform = 'scaleX(' + progress / slides.length + ')'
-      if (map) {
-        const node = graph.nodes[state.index]
-        const dx = (node.x - 50) * 0.92,
-          dy = (node.y - 50) * 0.82 - 5
-        const d = state.local
-        stage.style.transform =
-          'translate(' + dx * d + '%,' + dy * d + '%) scale(' + Math.pow(0.064, d) + ')'
-        stage.style.opacity = Math.max(0, 1 - d * 1.55)
-        camera(state.index, d, state.wide)
-      } else if (stage.style.transform || stage.style.opacity) {
-        stage.style.transform = ''
-        stage.style.opacity = ''
-      }
-      raf = requestAnimationFrame(tick)
+      if (phase !== 'explore') raf = requestAnimationFrame(tick)
     }
     document.addEventListener('visibilitychange', visibility)
     tick(performance.now())
@@ -116,45 +115,47 @@ export default function Deck() {
       cancelAnimationFrame(raf)
       document.removeEventListener('visibilitychange', visibility)
     }
-  }, [position, graph, go, inspect])
-  function browse(index) {
-    setInspect({ index: index ?? view.index, level: index == null ? 'wide' : 'local' })
+  }, [position, graph, go])
+
+  function explore() {
+    resume.current = position
+    go(view.index, !map ? 'unfold' : view.heading === 'hood' ? 'back' : 'explore')
   }
   function toggleMap() {
-    if (inspect) go(position.index)
-    else browse(null)
+    if (inspect) {
+      const page = resume.current
+      go(page?.index ?? view.index, page?.phase ?? 'slide')
+    } else explore()
   }
   useEffect(() => {
     function onKey(e) {
       if (e.altKey || e.metaKey || e.ctrlKey || e.target.matches('textarea,[contenteditable]')) return
-      if (e.key.toLowerCase() === 'm' || (view.map && e.key === 'Escape')) {
-        e.preventDefault()
-        if (e.repeat) return
-        if (e.key === 'Escape' && !inspect) go(position.index)
-        else toggleMap()
-        return
-      }
-      if (!['ArrowRight', 'ArrowLeft', ' ', '/'].includes(e.key) && e.code !== 'Space') return
+      const key = e.key.toLowerCase()
+      if (!['arrowright', 'arrowleft', ' ', '/', 'm', 'escape'].includes(key)) return
       e.preventDefault()
       if (e.repeat) return
-      if (inspect && e.key !== '/') go(inspect.index)
-      else if (e.key === '/') {
-        if (!view.map && available) split()
-      } else if (e.key === 'ArrowLeft' || e.shiftKey) go(position.index - (view.map ? 0 : 1))
-      else if (view.map || !boundary(position.index)) go(position.index + 1)
-      else setPosition({ index: position.index, start: performance.now() - SLIDE_MS })
+      if (key === 'm' || (key === 'escape' && map)) toggleMap()
+      else if (key === '/') {
+        if (canVote && available) split()
+      } else if (key === 'arrowleft' || e.shiftKey) {
+        if (view.heading === 'hood') explore()
+        else if (view.phase === 'module') go(areaOf(view.index).start, 'hood')
+        else if (view.phase === 'atlas') go(view.index - 1)
+        else go(view.index - (view.phase === 'exit' || inspect ? 0 : 1))
+      } else if (inspect) go(view.index)
+      else go(...nextPage(view.index, view.phase))
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
   return (
-    <main className={'deck' + (inspect ? ' exploring' : '')} ref={root}>
-      {view.map && (
-        <Curriculum level={view.level} inspect={browse} graph={graph} index={view.index} go={go} />
-      )}
-      <div className="stage" aria-hidden={view.map} inert={view.map}>
-        <Scene slide={slide} focus={view.focus} time={time} playing={!view.map} />
-        <Explanation key={slide.id} slide={slide} focus={view.focus} />
+    <main className={'deck' + (map ? ' overview-mode' : '')} ref={root}>
+      {map && <Curriculum view={view} explore={explore} graph={graph} go={go} />}
+      <div className="stage" aria-hidden={map} inert={map}>
+        <Scene slide={model} focus={view.focus} time={time} playing={view.heading !== 'atlas'} />
+        <div className="lesson-overlay">
+          <Explanation key={model.id} slide={model} focus={view.focus} />
+        </div>
       </div>
       <div className="deck-bottom">
         <div className="timeline">
@@ -187,7 +188,7 @@ export default function Deck() {
           </div>
           <span>{slides.length}</span>
         </div>
-        {!view.map && (
+        {canVote && (
           <button
             disabled={busy || !available}
             className={'split ' + (voted ? 'saved' : '')}

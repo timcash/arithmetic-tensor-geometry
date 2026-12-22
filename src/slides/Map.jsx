@@ -1,4 +1,9 @@
 import { memo } from 'react'
+import { slides } from './groups'
+import { introductions } from './introductions'
+import { colors } from './colors'
+import { Equation } from './Explanation'
+import { hub } from './curriculum'
 const at = ({ x, y }) => ({ left: x + '%', top: y + '%' })
 
 function Track({ edge, highlight }) {
@@ -6,20 +11,53 @@ function Track({ edge, highlight }) {
     <g className={'route ' + highlight}>
       <path className="bridge" d={edge.path} />
       <path className="rail" d={edge.path} />
+      {highlight && <path className="connection" pathLength="1" d={edge.path} />}
       <path className="direction" transform={edge.arrow} d="M-2.4 -2.4 L.6 0 -2.4 2.4" />
     </g>
   )
 }
-export default memo(function Curriculum({ graph, index, go, inspect, level }) {
+
+function MapHeading({ area, heading, branch, model, focus }) {
+  if (!heading) return null
+  const [connection, ...beats] = introductions[area.key]
+  const wide = heading === 'atlas',
+    close = heading === 'module'
+  const title = wide ? 'Arithmetic Tensor Geometry' : close ? area.modules[branch].title : area.title
+  const caption = wide ? connection : beats[branch][close ? 1 : 0]
+  if (heading === 'recap')
+    return (
+      <header className="overview">
+        <h1>{area.title}</h1>
+      </header>
+    )
+  return (
+    <header className={'overview overview-' + heading} key={title}>
+      <h1>{title}</h1>
+      <div key={caption} className="overview-beat">
+        {!wide && <Equation slide={slides[model]} focus={focus} />}
+        <p>{caption}</p>
+      </div>
+    </header>
+  )
+}
+
+export default memo(function Curriculum({ graph, view, go, explore }) {
+  const { index, model, focus, branch, heading, phase } = view
   const { areas, nodes, edges, width, height } = graph
   const area = areas.get(nodes[index].area)
   const related = (edge) => (edge.target === area ? 'inbound' : edge.source === area ? 'outbound' : '')
   const lines = [...edges].sort((a, b) => Number(!!related(a)) - Number(!!related(b)))
-  const local = level === 'local'
+  const wide = heading === 'atlas'
+  const close = heading === 'module'
   return (
-    <div className="map-world" aria-label="Curriculum map" role="group">
+    <div
+      className="map-world"
+      aria-label="Curriculum map"
+      role="group"
+      style={{ '--branch': colors[focus] }}
+    >
       <div className="map-grid">
-        <div className="atlas" inert={local}>
+        <div className="atlas" inert={!wide}>
           <svg viewBox={'0 0 ' + width + ' ' + height} preserveAspectRatio="none" aria-hidden="true">
             {lines.map((e) => (
               <Track key={e.source.key + e.target.key} edge={e} highlight={related(e)} />
@@ -38,61 +76,67 @@ export default memo(function Curriculum({ graph, index, go, inspect, level }) {
                   : 'Foundation'
               }
               className={'district ' + (area.needs.includes(a.key) ? 'feeder' : '')}
-              onClick={() => inspect(a.start)}
+              onClick={() => go(a.start, 'hood')}
             >
               <i aria-hidden="true">{a.symbol}</i>
               <span>{a.title}</span>
             </button>
           ))}
         </div>
-        <div className="local-map" inert={!local} onClick={() => inspect(null)}>
-          <h2>
-            <i>{area.symbol}</i>
-            {area.title}
-          </h2>
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {area.modules.map((m) => {
-              const y = nodes[m.indices[0]].y
-              return (
-                <path
-                  key={m.title}
-                  className={m.indices.includes(index) ? 'active' : ''}
-                  d={'M 2 55 H 4 L 12 ' + y + ' H 91'}
-                />
-              )
-            })}
-          </svg>
-          {area.modules.map((m) => (
-            <div key={m.title} className={m.indices.includes(index) ? 'active branch' : 'branch'}>
-              <button
-                className="interchange"
-                style={at({ x: 14, y: nodes[m.indices[0]].y })}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  go(m.indices[0])
-                }}
-              >
-                <span>{m.title}</span>
-              </button>
-              {m.indices.map((i, j) => (
+        <div className="local-map" inert={wide || !heading || heading === 'recap'} onClick={explore}>
+          {area.modules.map((m, row) => {
+            const y = nodes[m.indices[0]].y
+            const active = branch === row
+            const turn = Math.sign(y - hub.y) * 3
+            const path = `M ${hub.x} ${hub.y} H 7 Q 8 ${hub.y} 9 ${hub.y + turn} L 14 ${y - turn} Q 15 ${y} 16 ${y} H 92`
+            return (
+              <div key={m.key} className={active ? 'active branch' : 'branch'} inert={close && !active}>
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path d={path} />
+                  {active && <path className="trace" d={path} />}
+                </svg>
                 <button
-                  key={i}
-                  type="button"
-                  className={'station ' + (j % 2 ? 'above' : 'below')}
-                  aria-current={index === i ? 'step' : undefined}
-                  style={at(nodes[i])}
+                  className={'interchange' + (row === 0 ? ' first-branch' : '')}
+                  style={at({ x: 18, y })}
                   onClick={(e) => {
                     e.stopPropagation()
-                    go(i)
+                    go(m.indices[0], close ? 'slide' : 'module')
                   }}
                 >
-                  <span>{nodes[i].title}</span>
+                  <span>{m.title}</span>
                 </button>
-              ))}
-            </div>
-          ))}
+                {m.indices.map((i, j) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={'station ' + (j % 2 ? 'above' : 'below')}
+                    aria-current={
+                      (
+                        phase === 'exit' || phase === 'unfold' || phase === 'enter'
+                          ? index === i
+                          : active && j === 0
+                      )
+                        ? 'step'
+                        : undefined
+                    }
+                    style={at(nodes[i])}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      go(i, close ? 'slide' : 'enter')
+                    }}
+                  >
+                    <span>{nodes[i].title}</span>
+                  </button>
+                ))}
+              </div>
+            )
+          })}
+        </div>
+        <div className="district hub" aria-hidden="true">
+          <i>{area.symbol}</i>
         </div>
       </div>
+      <MapHeading area={area} heading={heading} branch={branch} model={model} focus={focus} />
     </div>
   )
 })

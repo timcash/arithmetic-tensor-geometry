@@ -18,10 +18,10 @@ Run `npm test` to check section coverage, formulas, scene anchors and SQLite per
 
 ## Concept slides
 
-The tour loops through 133 slides across 119 numbered sections. Each slide lasts nine seconds. Every three seconds the caption changes and the equation, callout and model highlight the same object. The rest of the scene stays grayscale. The 41 modules form 15 neighborhoods. Each module has two to four lessons. Models blend in place within a neighborhood. At the boundary, the camera spends 8.4 seconds showing the local stops, the network of prerequisites and the next neighborhood. Four starting areas feed into a directed acyclic graph. The last slide loops back to the first only during playback.
+The tour loops through 133 slides across 119 numbered sections. Each slide lasts nine seconds. Every three seconds the caption changes and the equation, callout and model highlight the same object. The rest of the scene stays grayscale. The 41 modules form 15 neighborhoods. Each module has two to four lessons. The opening map traces the prerequisites of the next neighborhood. The selected symbol becomes the hub of a nine-second introduction. Each branch gets its own explanation, equation and animated preview. A 4.8-second module introduction follows the branch to its first lesson. Between related modules, the next route appears beneath the model. The camera pulls all the way back only when leaving a neighborhood. Four starting areas feed into a directed acyclic graph. The last slide loops back to the first only during playback.
 
-- Space or → advances. Press again during the map to skip the transition. Use ← to go back.
-- Drag the timeline to jump to a slide. Click its slide number or press M to explore the map. Pick a neighborhood, then a module or lesson. Escape returns to playback.
+- Space or → advances. Press again to step through the overview and module introduction. Use ← to go back.
+- Drag the timeline to jump to a slide. Click its slide number or press M to explore the map. Pick a neighborhood, then a module or lesson. Escape closes map exploration. Direct links such as [Tensors](https://timcash.github.io/arithmetic-tensor-geometry/#/areas/tensors), [Coordinates](https://timcash.github.io/arithmetic-tensor-geometry/#/modules/tensors-coordinates) and [Tensor slices](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/i-tensor-slices) start at the selected level.
 - Drag a model to rotate it and double-click to reset the view. The tour pauses in a hidden tab.
 - Press / or click Split module to request more detail. Click Undo vote to remove your vote. The same vote applies to every slide in that module.
 - The [book library](http://127.0.0.1:5173/#/library) is available separately. It includes search, downloads and a link back to the tour.
@@ -34,7 +34,7 @@ The hosted version uses the standalone Google Apps Script in `server/Code.gs`. D
 
 Each browser stores a random token per module. The script keeps the tokens in private script properties to make retries and undo safe. This is informal feedback. Clearing site data or using a second browser allows another vote. Watch Apps Script quotas as usage grows.
 
-Review the largest nonzero counts first. Keep the short lessons intact and group them into smaller modules in `src/slides/groups.js`. Keep the Sheet's neighborhood and module names synchronized with the syllabus and update the row bounds in the script and the totals if you add modules. Preserve existing vote totals when retiring a module.
+Review the largest nonzero counts first. Keep the short lessons intact and group them into smaller modules in `src/slides/groups.js`. Update the corresponding overview and module captions in `src/slides/introductions.js`. Keep the Sheet's neighborhood and module names synchronized with the syllabus and update the row bounds in the script and the totals if you add modules. Preserve existing vote totals when retiring a module.
 
 ## Authoring lessons
 

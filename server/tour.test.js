@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import katex from 'katex'
 import { slides as catalog } from '../src/slides/catalog.js'
-import { atTime, boundary, wrap, SLIDE_MS, MAP_MS } from '../src/slides/tour.js'
+import { atTime, boundary, wrap, SLIDE_MS, nextPage, branchOf } from '../src/slides/tour.js'
 import { taxi } from '../src/slides/motion.js'
-import { layout } from '../src/slides/curriculum.js'
+import { introductions } from '../src/slides/introductions.js'
+import { layout, cameraStyles, hub } from '../src/slides/curriculum.js'
 import { groupKey, neighborhoods, slides, modules } from '../src/slides/groups.js'
 import { geometry, compose } from '../src/slides/compose.js'
 import { examples, substitution } from '../src/slides/examples.js'
@@ -14,7 +15,7 @@ import { colors } from '../src/slides/colors.js'
 import { frame } from '../src/slides/paint.js'
 import { model } from '../src/slides/geometry.js'
 
-test('nine seconds per concept, one zoom per topic, then playback wraps', () => {
+test('nine seconds per concept and exactly one graph visit after each neighborhood', () => {
   const sections = new Set()
   assert.equal(SLIDE_MS, 9000)
   for (const [i, s] of slides.entries()) {
@@ -24,13 +25,10 @@ test('nine seconds per concept, one zoom per topic, then playback wraps', () => 
     if (boundary(i)) {
       assert.ok(!sections.has(key))
       sections.add(key)
-      assert.equal(atTime(i, SLIDE_MS).phase, 'map')
-      assert.equal(atTime(i, SLIDE_MS + MAP_MS / 2).wide, 1)
-      assert.equal(atTime(i, SLIDE_MS + 1300).local, 1)
-      assert.equal(atTime(i, SLIDE_MS + 1300).wide, 0)
-      assert.equal(atTime(i, SLIDE_MS + MAP_MS / 2).index, wrap(i + 1))
-    } else assert.equal(atTime(i, 9000).phase, 'advance')
-    assert.deepEqual(atTime(i, SLIDE_MS + MAP_MS), { index: wrap(i + 1), phase: 'advance' })
+      assert.deepEqual(nextPage(i, 'slide'), [i, 'exit'])
+      assert.deepEqual(nextPage(i, 'exit'), [wrap(i + 1), 'atlas'])
+    } else assert.equal(nextPage(i, 'slide')[0], wrap(i + 1))
+    assert.deepEqual(atTime(i, SLIDE_MS), { phase: 'advance', next: nextPage(i, 'slide') })
   }
   assert.equal(sections.size, new Set(slides.map(groupKey)).size)
   assert.equal(wrap(slides.length), 0)
@@ -46,6 +44,71 @@ test('nine seconds per concept, one zoom per topic, then playback wraps', () => 
   }
 })
 
+test('each area teaches its branches, each module introduces its own lessons, then the tour loops', () => {
+  const stops = []
+  let i = 0,
+    phase = 'atlas'
+  for (let guard = 0; guard < 250; guard++) {
+    if (phase === 'slide') stops.push(slides[i].id)
+    if (phase === 'atlas') stops.push('map')
+    if (phase === 'hood') stops.push(slides[i].area)
+    if (phase === 'module' || phase === 'bridge') stops.push(slides[i].moduleKey)
+    const end = atTime(i, 20000, phase)
+    assert.equal(end.phase, 'advance')
+    ;[i, phase] = end.next
+    if (i === 0 && phase === 'atlas') break
+  }
+  const expected = neighborhoods.flatMap((a) => [
+    'map',
+    a.key,
+    ...a.modules.flatMap((m) => [m.key, ...m.indices.map((j) => slides[j].id)]),
+  ])
+  assert.deepEqual(stops, expected)
+  for (const area of neighborhoods) {
+    const [connection, ...beats] = introductions[area.key]
+    assert.ok(connection.length > 25)
+    assert.equal(beats.length, area.modules.length)
+    for (const [j, m] of area.modules.entries()) {
+      assert.ok(beats[j].length === 2 && beats[j].every((t) => t.length > 25 && t.length < 140))
+      const state = atTime(area.start, 1500 + (SLIDE_MS * (j + 0.5)) / area.modules.length, 'hood')
+      assert.equal(state.model, m.indices[0])
+      assert.equal(state.heading, 'hood')
+      assert.equal(state.branch, j)
+      assert.equal(state.focus, j)
+      const module = atTime(state.model, 2200, 'module')
+      assert.equal(module.heading, 'module')
+      assert.equal(branchOf(state.model), module.branch)
+      assert.equal(module.depth, 2)
+      assert.equal(module.copy, 1)
+    }
+  }
+})
+
+test('the camera retraces the selected neighborhood and stays close between related modules', () => {
+  for (const graph of [layout(360, 695), layout(1178, 590)]) {
+    for (const area of neighborhoods) {
+      const camera = (i, t, p) => cameraStyles(graph, atTime(i, t, p))
+      const first = camera(area.start, 0, 'hood')
+      assert.equal(first['--hub-x'], area.x + '%')
+      assert.equal(first['--network'], 1)
+      const open = camera(area.start, 1500, 'hood')
+      assert.equal(open['--hub-x'], hub.x + '%')
+      assert.equal(open['--hub-y'], hub.y + '%')
+      assert.equal(open['--detail'], 1)
+      for (let t = 0; t < 1500; t += 50) {
+        const incoming = camera(area.start, 1500 - t, 'hood')
+        const outgoing = camera(area.end, 1500 + t, 'exit')
+        assert.ok(!/NaN|undefined/.test(JSON.stringify(incoming)))
+        for (const key of ['--hub-x', '--hub-y', '--network', '--detail']) {
+          assert.ok(Math.abs(parseFloat(incoming[key]) - parseFloat(outgoing[key])) < 1e-6)
+        }
+      }
+      for (let t = 0; t < 4800; t += 100)
+        assert.ok(atTime(area.modules[1].indices[0], t, 'bridge').depth >= 2)
+    }
+  }
+})
+
 test('four foundations branch and converge in a left-to-right DAG at each screen size', () => {
   for (const size of [
     [320, 640],
@@ -53,7 +116,7 @@ test('four foundations branch and converge in a left-to-right DAG at each screen
     [1920, 1080],
   ]) {
     const { nodes, edges, areas } = layout(...size)
-    const reached = new Set(neighborhoods.filter((a) => !a.needs.length))
+    const reached = new Set([...areas.values()].filter((a) => !a.needs.length))
     assert.equal(reached.size, 4)
     assert.equal(edges.length, 22)
     for (const { source, target, path, arrow } of edges) {
@@ -64,7 +127,7 @@ test('four foundations branch and converge in a left-to-right DAG at each screen
     }
     assert.equal(reached.size, areas.size)
     assert.deepEqual(
-      neighborhoods.filter((a) => !edges.some((e) => e.source === a)).map((a) => a.key),
+      [...areas.values()].filter((a) => !edges.some((e) => e.source === a)).map((a) => a.key),
       ['plane'],
     )
     assert.equal(nodes.length, slides.length)
