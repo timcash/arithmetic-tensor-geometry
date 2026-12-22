@@ -1,12 +1,12 @@
 # Arithmetic Tensor Geometry
 
-A local React reader for the two December 2026 volumes. The original PDF and LaTeX files live in `public/books/`. This repository includes the books and their extracted text. Keep it private unless you have permission to redistribute them.
+A local React reader for the two December 2026 volumes. The original PDF and LaTeX files live in `public/books/`. The reader includes a searchable text index, chapter navigation, bookmarks, and a rotatable wireframe trefoil.
 
 ## Run locally
 
 Use Node 24 and npm. Run `npm ci` after cloning, then `npm run dev`. Open http://127.0.0.1:5173/ and leave the tab open. Vite applies changes to the React components and CSS as you save them. The server listens only on this computer.
 
-The initial preview runs in a detached tmux session named `atg-preview`. To stop that session, run `tmux send-keys -t atg-preview C-c`. To start again, use `npm run dev` in this directory.
+Press Ctrl+C in the terminal to stop the development server. Run `npm run dev` to start it again.
 
 Run `npm run build` to create a static build in `dist/`. The PDF viewer is loaded on demand.
 
