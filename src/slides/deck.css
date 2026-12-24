@@ -873,3 +873,145 @@
     font-size: 2.85vh;
   }
 }
+
+/* The gesture transform is in viewport pixels. Animated zoom stays nested
+   inside it so the symbol and the rails always move as one. */
+.map-window,
+.map-plane {
+  position: absolute;
+  inset: 0;
+}
+.map-plane {
+  transform-origin: 0 0;
+}
+.map-world:is(.level-atlas, .level-hood) {
+  cursor: grab;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+.map-world.dragging,
+.map-world.dragging * {
+  cursor: grabbing;
+}
+.map-world.moved .map-window {
+  clip-path: inset(var(--map-top) 0 12%);
+}
+.level-atlas {
+  --map-top: 22%;
+}
+.level-hood {
+  --map-top: 34%;
+}
+.map-world.moved .map-plane {
+  will-change: transform;
+}
+.map-world.moved .map-window {
+  mask-image: linear-gradient(
+    transparent var(--map-top),
+    black calc(var(--map-top) + 2%),
+    black 86%,
+    transparent 88%
+  );
+}
+.deck-bottom {
+  gap: clamp(12px, 2.1vw, 36px);
+}
+.timeline .map-toggle {
+  gap: 8px;
+  min-height: 34px;
+}
+.map-controls,
+.speed,
+.loop-status {
+  background: rgba(255, 255, 255, 0.93);
+  color: #343434;
+  border: 1px solid #23232324;
+  box-shadow: 0 2px 6px #19191909;
+  display: flex;
+  align-items: center;
+  border-radius: 11px;
+  overflow: hidden;
+}
+.map-controls button,
+.speed,
+.loop-status {
+  height: 40px;
+  min-width: 40px;
+  font:
+    550 13px Inter,
+    sans-serif;
+  white-space: nowrap;
+}
+.speed {
+  width: 51px;
+  font-variant-numeric: tabular-nums;
+}
+.loop-status {
+  gap: 8px;
+  padding: 0 12px;
+}
+.loop-status span {
+  max-width: 20vw;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.loop-status svg:first-child {
+  color: #2453e7;
+}
+.map-controls button + button {
+  border-left: 1px solid #eee;
+}
+.map-controls button:hover,
+.speed:hover,
+.loop-status:hover {
+  color: #2453e7;
+  background: #f3f6ff;
+}
+.map-controls button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 850px) {
+  .loop-status {
+    position: absolute;
+    bottom: calc(100% + 9px);
+    left: 0;
+    height: 32px;
+    font-size: 12px;
+  }
+  .loop-status span {
+    max-width: 65vw;
+  }
+}
+@media (max-width: 600px) {
+  .overview-mode .deck-bottom {
+    gap: 10px;
+  }
+  .deck-bottom {
+    gap: 9px;
+  }
+  .deck-bottom .split {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .timeline .map-toggle {
+    gap: 4px;
+  }
+  .timeline {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .speed {
+    width: 42px;
+    font-size: 12px;
+    height: 38px;
+  }
+  .map-controls button {
+    height: 38px;
+    min-width: 38px;
+  }
+}
+@media (max-width: 370px) {
+  .deck-bottom .split svg {
+    display: none;
+  }
+}

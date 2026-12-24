@@ -27,8 +27,8 @@ export function Equation({ slide, focus }) {
   )
 }
 
-export default function Explanation({ slide, focus }) {
-  const calculation = substitution(slide.id, colors[2])
+export default function Explanation({ slide, focus, result }) {
+  const calculation = (result || !examples.get(slide.id)?.operation) && substitution(slide.id, colors[2])
   const { caption } = cue(slide, focus, colors[focus])
   return (
     <div className={'lesson ' + (slide.title.length > 20 ? 'long' : '')}>
@@ -36,10 +36,7 @@ export default function Explanation({ slide, focus }) {
       <Equation slide={slide} focus={focus} />
       <p key={focus}>{caption}</p>
       {focus === 2 && calculation && (
-        <div
-          className="substitution"
-          style={{ animationDelay: examples.get(slide.id)?.operation ? '1.76s' : '0s' }}
-        >
+        <div className="substitution">
           <span>e.g.</span>
           <span
             dangerouslySetInnerHTML={{

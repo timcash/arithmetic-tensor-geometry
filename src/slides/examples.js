@@ -1,5 +1,7 @@
 // Pin contents, an optional worked substitution, and the operation at a junction.
 // Use the symbol itself for abstract sites with no numerical value.
+// The result begins arriving at the output pin partway through the third step.
+export const RESULT_BEAT = 2.56
 const rows = String.raw`
 i-rows-and-columns|3 4 14|M_{34}=14
 i-the-identity-matrix|0 1 1|I_{55}=1

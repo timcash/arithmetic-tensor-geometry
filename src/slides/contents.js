@@ -1,6 +1,6 @@
 import { ease } from './motion.js'
 import { colors, tint } from './colors.js'
-import { examples, reusesProduct } from './examples.js'
+import { examples, reusesProduct, RESULT_BEAT } from './examples.js'
 
 // Consecutive items in a tensor have consecutive addresses even when the
 // geometry is rearranged. A 5x5 slice starts at 1, 26, 51, 76 or 101.
@@ -123,7 +123,7 @@ export function drawContents(ctx, f, layer, anchors, t, focus, blend, previous) 
   const old = previous && examples.get(previous.id)
   const carry = reusesProduct(previous, slide)
   if (example.operation) {
-    // Each input travels in its own three-second interval. The result then
+    // Each input travels in its own step. The result then
     // leaves the junction for the output pin.
     for (let i = 0; i < 3; i++) {
       const u = phase - i
@@ -156,7 +156,7 @@ export function drawContents(ctx, f, layer, anchors, t, focus, blend, previous) 
       return
     }
     const output = example.operation && i === 2
-    const arrival = output ? ease((phase - 2.56) / 0.25) : 1
+    const arrival = output ? ease((phase - RESULT_BEAT) / 0.25) : 1
     const radius = r * (1 + 0.22 * reveal)
     const prior = old?.values[carry ? 2 - i : i]
     const preserve = prior === example.values[i]
