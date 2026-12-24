@@ -2,20 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import katex from 'katex'
 import { slides as catalog } from '../src/slides/catalog.js'
-import {
-  atTime,
-  boundary,
-  wrap,
-  STEP_MS,
-  SLIDE_MS,
-  moduleStep,
-  nextPage,
-  branchOf,
-} from '../src/slides/tour.js'
+import { atTime, STEP_MS, SLIDE_MS, wrap, boundary } from '../src/slides/tour.js'
 import { taxi } from '../src/slides/motion.js'
-import { introductions } from '../src/slides/introductions.js'
-import { layout, cameraStyles, hub } from '../src/slides/curriculum.js'
-import { groupKey, neighborhoods, slides, modules } from '../src/slides/groups.js'
+import { layout, center, nearest, related, stops, stageFor } from '../src/slides/curriculum.js'
+import { neighborhoods, slides, byId } from '../src/slides/groups.js'
+import { notation } from '../src/slides/notation.js'
+import { bookmarks } from '../src/slides/legacy.js'
 import { geometry, compose } from '../src/slides/compose.js'
 import { examples, substitution } from '../src/slides/examples.js'
 import { entry, drawContents } from '../src/slides/contents.js'
@@ -24,166 +16,73 @@ import { colors } from '../src/slides/colors.js'
 import { frame } from '../src/slides/paint.js'
 import { model } from '../src/slides/geometry.js'
 
-test('three seven-second steps per lesson and exactly one graph visit after each neighborhood', () => {
-  const sections = new Set()
-  assert.equal(STEP_MS, 7000)
-  assert.equal(SLIDE_MS, 21000)
-  for (const [i, s] of slides.entries()) {
-    assert.equal(atTime(i, 0).progress, 0)
-    assert.equal(atTime(i, 2 * STEP_MS).result, false)
-    assert.equal(atTime(i, 2.6 * STEP_MS).result, true)
-    assert.equal(atTime(i, SLIDE_MS - 1).phase, 'slide')
-    const key = groupKey(s)
-    if (boundary(i)) {
-      assert.ok(!sections.has(key))
-      sections.add(key)
-      assert.deepEqual(nextPage(i, 'slide'), [i, 'exit'])
-      assert.deepEqual(nextPage(i, 'exit'), [wrap(i + 1), 'atlas'])
-    } else assert.equal(nextPage(i, 'slide')[0], wrap(i + 1))
-    assert.deepEqual(atTime(i, SLIDE_MS), { phase: 'advance', next: nextPage(i, 'slide') })
-  }
-  assert.equal(sections.size, new Set(slides.map(groupKey)).size)
-  assert.equal(wrap(slides.length), 0)
-  assert.equal(sections.size, 15)
-  assert.equal(new Set(modules.map((m) => m.key)).size, 41)
-  assert.deepEqual(slides.map((s) => s.id).sort(), catalog.map((s) => s.id).sort())
-  for (const area of neighborhoods) {
-    assert.deepEqual(area.modules.flatMap((m) => m.indices).filter(boundary), [area.end])
-    for (const m of area.modules) {
-      assert.ok(m.indices.length >= 2 && m.indices.length <= 4)
-      assert.ok(m.indices.every((i) => slides[i].moduleKey === m.key))
+test('the syllabus is one DAG starting at counting with every book lesson and every symbol accounted for', () => {
+  assert.equal(slides[0].id, 'counting')
+  assert.ok(slides.length >= 215)
+  assert.equal(slides.length, byId.size)
+  for (const s of catalog) assert.ok(byId.has(s.id))
+  for (const id of Object.values(bookmarks)) assert.ok(byId.has(id))
+  const learned = new Map()
+  for (const s of slides) {
+    const known = new Set([s.id])
+    for (const id of s.inputs) {
+      assert.ok(learned.has(id), s.id + ' needs ' + id)
+      for (const prev of learned.get(id)) known.add(prev)
     }
+    assert.ok(known.has('counting'), s.id)
+    for (const mark of notation(s))
+      assert.ok(known.has(mark.id), s.id + ' needs ' + mark.id + ' for ' + mark.text)
+    learned.set(s.id, known)
+    const [left, right] = related(s.id)
+    assert.deepEqual(
+      left.map((n) => n.id),
+      s.inputs,
+    )
+    assert.deepEqual(
+      right.map((n) => n.id),
+      slides.filter((n) => n.inputs.includes(s.id)).map((n) => n.id),
+    )
   }
 })
-
-test('each area teaches its branches, each module introduces its own lessons, then the tour loops', () => {
-  const stops = []
-  let i = 0,
-    phase = 'atlas'
-  for (let guard = 0; guard < 250; guard++) {
-    if (phase === 'slide') stops.push(slides[i].id)
-    if (phase === 'atlas') stops.push('map')
-    if (phase === 'hood') stops.push(slides[i].area)
-    if (phase === 'module' || phase === 'bridge') stops.push(slides[i].moduleKey)
-    const end = atTime(i, 30000, phase)
-    assert.equal(end.phase, 'advance')
-    ;[i, phase] = end.next
-    if (i === 0 && phase === 'atlas') break
-  }
-  const expected = neighborhoods.flatMap((a) => [
-    'map',
-    a.key,
-    ...a.modules.flatMap((m) => [m.key, ...m.indices.map((j) => slides[j].id)]),
-  ])
-  assert.deepEqual(stops, expected)
-  for (const area of neighborhoods) {
-    const [connection, ...beats] = introductions[area.key]
-    assert.ok(connection.length > 25)
-    assert.equal(beats.length, area.modules.length)
-    for (const [j, m] of area.modules.entries()) {
-      assert.ok(beats[j].length === 2 && beats[j].every((t) => t.length > 25 && t.length < 140))
-      const state = atTime(area.start, 1500 + STEP_MS * (j + 0.5), 'hood')
-      assert.equal(state.model, m.indices[0])
-      assert.equal(state.heading, 'hood')
-      assert.equal(state.branch, j)
-      assert.equal(state.focus, j)
-      const module = atTime(state.model, 2200, 'module')
-      assert.equal(module.heading, 'module')
-      assert.equal(branchOf(state.model), module.branch)
-      assert.equal(module.depth, 2)
-      assert.equal(module.copy, 1)
-    }
-  }
-})
-
-test('manual maps stay open while each neighborhood previews every branch for seven seconds', () => {
-  for (const area of neighborhoods) {
-    assert.equal(atTime(area.start, 1e7, 'explore').depth, 0)
-    for (const [j] of area.modules.entries()) {
-      for (const phase of ['browse', 'hood']) {
-        for (const t of [0, STEP_MS - 1]) {
-          const state = atTime(area.start, 1500 + j * STEP_MS + t, phase)
-          assert.equal(state.branch, j)
-          assert.equal(state.copy, 1)
-        }
-      }
-    }
-    assert.equal(atTime(area.start, 1500 + area.modules.length * STEP_MS, 'browse').branch, 0)
-  }
-})
-
-test('each selected module zooms in once and wraps in both directions without leaving its lessons', () => {
-  for (const { indices } of modules) {
-    const first = indices[0]
-    for (const t of [1000, 1000 + STEP_MS - 1]) {
-      const intro = atTime(first, t, 'module', true)
-      assert.equal(intro.depth, 2)
-      assert.equal(intro.copy, 1)
-    }
-    let page = atTime(first, 1000 + STEP_MS + 1250, 'module', true).next
-    assert.equal(moduleStep(first, -1), indices.at(-1))
-    for (const i of [...indices, ...indices]) {
-      assert.deepEqual(page, [i, 'slide'])
-      const result = atTime(i, SLIDE_MS, 'slide', true)
-      assert.equal(moduleStep(result.next[0], -1), i)
-      page = result.next
-    }
-    assert.deepEqual(page, [first, 'slide'])
-  }
-})
-
-test('the camera retraces the selected neighborhood and stays close between related modules', () => {
-  for (const graph of [layout(360, 695), layout(1178, 590)]) {
-    for (const area of neighborhoods) {
-      const camera = (i, t, p) => cameraStyles(graph, atTime(i, t, p))
-      const first = camera(area.start, 0, 'hood')
-      assert.equal(first['--hub-x'], area.x + '%')
-      assert.equal(first['--network'], 1)
-      const open = camera(area.start, 1500, 'hood')
-      assert.equal(open['--hub-x'], hub.x + '%')
-      assert.equal(open['--hub-y'], hub.y + '%')
-      assert.equal(open['--detail'], 1)
-      for (let t = 0; t < 1500; t += 50) {
-        const incoming = camera(area.start, 1500 - t, 'hood')
-        const outgoing = camera(area.end, 1500 + t, 'exit')
-        assert.ok(!/NaN|undefined/.test(JSON.stringify(incoming)))
-        for (const key of ['--hub-x', '--hub-y', '--network', '--detail']) {
-          assert.ok(Math.abs(parseFloat(incoming[key]) - parseFloat(outgoing[key])) < 1e-6)
-        }
-      }
-      for (let t = 0; t < 1000 + STEP_MS + 1250; t += 100)
-        assert.ok(atTime(area.modules[1].indices[0], t, 'bridge').depth >= 2)
-    }
-  }
-})
-
-test('four foundations branch and converge in a left-to-right DAG at each screen size', () => {
-  for (const size of [
-    [320, 640],
+test('all links have distinct stations, all five zoom stops agree and each close-up centers on its concept', () => {
+  for (const dims of [
+    [390, 844],
     [1280, 720],
     [1920, 1080],
   ]) {
-    const { nodes, edges, areas } = layout(...size)
-    const reached = new Set([...areas.values()].filter((a) => !a.needs.length))
-    assert.equal(reached.size, 4)
-    assert.equal(edges.length, 22)
-    for (const { source, target, path, arrow } of edges) {
-      assert.ok(reached.has(source))
-      assert.ok(source.end < target.start && source.x < target.x)
-      assert.ok(!/NaN|undefined/.test(path + arrow))
-      reached.add(target)
-    }
-    assert.equal(reached.size, areas.size)
-    assert.deepEqual(
-      [...areas.values()].filter((a) => !edges.some((e) => e.source === a)).map((a) => a.key),
-      ['plane'],
+    const g = layout(...dims)
+    assert.equal(g.nodes.length, slides.length)
+    assert.equal(new Set(g.nodes.map((n) => n.x + ',' + n.y)).size, slides.length)
+    assert.equal(g.areas.length, neighborhoods.length)
+    assert.equal(
+      g.edges.length,
+      slides.reduce((n, s) => n + s.inputs.length, 0),
     )
-    assert.equal(nodes.length, slides.length)
-    for (const [i, n] of nodes.entries()) {
-      assert.equal(n.title, slides[i].title)
-      assert.equal(n.area, slides[i].area)
-      assert.ok(n.x > 0 && n.x < 100 && n.y > 0 && n.y < 100)
+    for (const { source, target, path } of g.edges) {
+      assert.ok(source.index < target.index)
+      if (dims[0] > dims[1]) assert.ok(source.x < target.x, source.id + ' -> ' + target.id)
+      assert.doesNotMatch(path, /NaN|undefined/)
     }
+    for (const node of g.nodes)
+      for (const [i, k] of stops.entries()) {
+        assert.equal(stageFor(k), i + 1)
+        assert.equal(nearest(g, center(g, node, i + 1), { x: g.width / 2, y: g.height / 2 }), node)
+      }
+  }
+})
+test('each three-step concept repeats in place at 1× while a full tour visits every lesson', () => {
+  assert.equal(STEP_MS, 7000)
+  assert.equal(SLIDE_MS, 21000)
+  for (const s of slides) {
+    for (const cycle of [0, 1, 2]) {
+      const t = cycle * SLIDE_MS
+      assert.equal(atTime(s.index, t).index, s.index)
+      assert.equal(atTime(s.index, t).focus, 0)
+      assert.equal(atTime(s.index, t + SLIDE_MS - 1).focus, 2)
+      assert.equal(atTime(s.index, t + 2 * STEP_MS).result, false)
+      assert.equal(atTime(s.index, t + 2.6 * STEP_MS).result, true)
+    }
+    assert.equal(atTime(s.index, SLIDE_MS, false).index, wrap(s.index + 1))
   }
 })
 
@@ -222,8 +121,8 @@ test('each caption, equation and material highlight follows the same seven-secon
   )
   for (const [i, slide] of slides.entries()) {
     const example = examples.get(slide.id)
-    assert.equal(example.values.length, 3, slide.id)
-    if (example.calculation)
+    assert.equal((example?.values ?? slide.tags).length, 3, slide.id)
+    if (example?.calculation)
       katex.renderToString(substitution(slide.id, colors[2]), { throwOnError: true, strict: 'error' })
     const captions = new Set()
     for (const [focus, color] of colors.entries()) {
@@ -232,7 +131,7 @@ test('each caption, equation and material highlight follows the same seven-secon
       assert.equal(state.focus, focus)
       assert.equal(atTime(i, start + STEP_MS - 1).focus, focus)
       const { math, caption } = cue(slide, focus, color)
-      assert.ok(caption && caption.length <= 90, slide.id)
+      assert.ok(caption && caption.length <= (slide.captions ? 110 : 90), slide.id)
       captions.add(caption)
       katex.renderToString(math, { throwOnError: true, strict: 'error' })
       assert.deepEqual(
@@ -294,6 +193,7 @@ test('tensor values stay at their original addresses through slicing and flatten
         parts.cube.map((c) => c[4]),
         Array.from({ length: 125 }, (_, i) => i + 1),
       )
+      if (!examples.has(s.id)) continue
       const cell = parts.cube.find((c) => c[0] === anchors[2])
       assert.equal(cell[4], Number(examples.get(s.id).values[2]))
     }

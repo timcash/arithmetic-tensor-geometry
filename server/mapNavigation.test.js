@@ -34,7 +34,7 @@ test('zoom limits and edge clamps keep map content within reach', () => {
   for (const factor of [0.01, 1, 100]) {
     for (const edge of [-1e6, 1e6]) {
       const { x, y, scale } = moveMap(home, pointer, { x: edge, y: edge }, factor, bounds)
-      assert.equal(scale, factor < 1 ? 0.65 : factor > 1 ? 6 : 1)
+      assert.equal(scale, factor > 1 ? 36 : 1)
       assert.ok(x < bounds.width && x + scale * bounds.width > 0)
       assert.ok(y + bounds.top * scale < bounds.bottom && y + bounds.bottom * scale > bounds.top)
     }

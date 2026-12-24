@@ -6,7 +6,7 @@ Interactive 3D concept slides and a local reader for the two December 2026 volum
 
 [Open the tour](https://timcash.github.io/arithmetic-tensor-geometry/) or [browse the books](https://timcash.github.io/arithmetic-tensor-geometry/#/library). Each push to `main` runs the tests and builds the GitHub Pages site with `npm run build:pages`. The workflow publishes only `dist/`.
 
-The [public tally](https://docs.google.com/spreadsheets/d/1MvwBBjxPvei4gVNY4z-5aGz48YDDkEVby_GZRner67o/edit) shows counts by module. The Pages build enables voting when the repository variable `VITE_VOTE_URL` points to the deployed Apps Script web app.
+The [public tally](https://docs.google.com/spreadsheets/d/1MvwBBjxPvei4gVNY4z-5aGz48YDDkEVby_GZRner67o/edit) shows requests for more examples by concept.
 
 ## Run locally
 
@@ -14,32 +14,35 @@ Use Node 24 and npm. Run `npm ci` after cloning, then `npm run dev`. Open http:/
 
 Press Ctrl+C in the terminal to stop the development server. Run `npm run dev` to start it again.
 
-Run `npm test` to check section coverage, formulas, scene anchors and SQLite persistence. Run `npm run build` and then `npm run preview` for a local production preview with the same database. A static copy of `dist/` alone cannot save local votes.
+Run `npm test` to check section coverage, formulas, scene anchors and SQLite persistence. Run `npm run build` and then `npm run preview` for a local production preview with the same database. A static copy of `dist/` alone cannot save local example requests.
 
-## Concept slides
+## The concept graph
 
-The tour follows 133 slides through 41 modules in 15 neighborhoods. At 1× each lesson has three seven-second steps, for 21 seconds total. The caption, equation, callout and 3D model focus on the same object. The map traces prerequisites, the neighborhood previews each branch and the module introduces its lessons. Each preview gets seven seconds plus travel time.
+[Explore the map](https://timcash.github.io/arithmetic-tensor-geometry/#/explore) to browse without autoplay. There are 82 foundations and 133 book concepts in 26 neighborhoods. Counting is the starting point. The full tour follows a topological order, so each prerequisite comes before the concepts that use it.
 
-- Press M or click the map icon beside the timeline to [explore the map](https://timcash.github.io/arithmetic-tensor-geometry/#/explore). Drag to pan, scroll to zoom at the pointer, or pinch with two fingers. Horizontal scrolling and Shift+wheel pan. Use + and − to zoom and 0 to fit. Exploring keeps the map open.
-- Pick a neighborhood, then a module name to zoom in and loop its lessons at 1×. Pick an individual station to start there. Try [Tensors](https://timcash.github.io/arithmetic-tensor-geometry/#/areas/tensors), [Coordinates](https://timcash.github.io/arithmetic-tensor-geometry/#/modules/tensors-coordinates) or [Tensor slices](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/i-tensor-slices).
-- Space or → advances and ← goes back. Drag the timeline to jump between lessons. Both stay inside the selected module. Use the speed button to change pace, Escape to return to the neighborhood or the × on the module name to continue the full tour.
-- Drag a model to rotate it and double-click to reset the view. The tour pauses in a hidden tab.
-- Press / or click Split module to request more detail. Click Undo vote to remove your vote. The same vote applies to every slide in that module.
-- The [book library](http://127.0.0.1:5173/#/library) is available separately. It includes search, downloads and a link back to the tour.
+1. The overview shows one dot per concept. Only neighborhoods have labels. Shared routes are bundled.
+2. Choose a neighborhood to see its introduction and the names of major stops.
+3. Zoom closer for individual concepts. Hover over a stop to trace its direct connections. Select it to open the lesson.
+4. [All connections](https://timcash.github.io/arithmetic-tensor-geometry/#/links/i-a-graph-cut) shows every input and output. Select a neighbor to follow it, or a symbol definition to study its source. Long lists scroll independently.
+5. [The animated lesson](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/i-a-graph-cut) loops a single concept at 1×. Each of its three explanations lasts seven seconds. Select a prerequisite on the left or a subsequent concept on the right. The + more button returns to the complete lists.
 
-## Module votes
+Drag to pan, scroll or pinch to zoom, and use Shift+wheel to pan horizontally. The five dots in the toolbar select a zoom level. Press + or − to move one level, M or 0 for the map, and Escape to step back. Drag the 3D model to rotate it. Double-click the model to reset it.
 
-Local Vite and preview servers use the module_votes table in `.data/concepts.sqlite`. The legacy lesson flags remain separate. GET `/api/module-votes` returns counts. Local votes never reach the public Sheet.
+Space or → advances and ← goes back. Select play to continue the full tour. The timeline shows the three steps when looping and the whole curriculum during the tour. The clock pauses in a hidden tab. Old module bookmarks resolve to their named concept or the first concept on the former route.
 
-The hosted version uses the standalone Google Apps Script in `server/Code.gs`. Deploy the script as a web app running as the owner, allow anonymous access, then set the GitHub Actions repository variable `VITE_VOTE_URL` to its /exec URL and rerun Pages. The website opens the Google frame on a vote, checks the response and shows success only after confirmation. The frame accepts messages from https://timcash.github.io. Each request uses a short-lived, single-use ticket. Only a recognized module can update its numeric tally. The website cannot submit arbitrary cell values.
+## Requests for more examples
 
-Each browser stores a random token per module. The script keeps the tokens in private script properties to make retries and undo safe. This is informal feedback. Clearing site data or using a second browser allows another vote. Watch Apps Script quotas as usage grows.
+Select More examples or press / on a lesson. Select Requested or press / again to undo. Each browser stores a separate random token per concept for retries and undo. These are informal counts. Clearing site data or using another browser permits another request.
 
-Review the largest nonzero counts first. Keep the short lessons intact and group them into smaller modules in `src/slides/groups.js`. Update the corresponding overview and module captions in `src/slides/introductions.js`. Keep the Sheet's neighborhood and module names synchronized with the syllabus and update the row bounds in the script and the totals if you add modules. Preserve existing vote totals when retiring a module.
+Local previews store requests in the example_requests table in .data/concepts.sqlite. GET /api/example-requests lists the counts. Local previews never post to Google. The public app uses server/Code.gs and the VITE_EXAMPLES_URL GitHub Actions variable. The Google frame checks the website origin and passes a one-time ticket. The script validates the concept ID against column D of Examples and updates only its count in column C. Tokens are held in private script properties. The Votes sheet preserves historical split votes separately.
 
-## Authoring lessons
+## Authoring concepts
 
-To add a lesson, edit `src/slides/lessons.js` and assign a unique ID. Each line has a section number, scene name, title, caption and three formula/label pairs. Add the matching ID, equation and three short explanations to `src/slides/cues.js`. In the equation, `[0]` inserts the first callout’s math and `[0:TeX]` marks a custom term for that same highlight. Use 1 and 2 for the other two highlights. Add three pin labels and an optional example calculation to `src/slides/examples.js`. The numerical examples illustrate the rules. The tensor scenes use the same entries 1 to 125 throughout slicing and flattening. Adjust the topic rows in `src/slides/groups.js` when adding slides. The geometry in `src/slides/geometry.js` supplies the corresponding 3D anchor points. The renderer in `src/slides/paint.js` uses Three.js transforms and a canvas with orthographic projection.
+- Add an introductory concept to src/slides/foundations.js, or add a book lesson to src/slides/lessons.js with the stable ID, section, scene, title, description and three symbol and caption pairs. For a book lesson also enter the equation and three explanations in src/slides/cues.js and the pin values in src/slides/examples.js. The equation marker [0] inserts the first callout and [0:TeX] supplies a custom term. Use 1 and 2 for the other highlights.
+- Give every concept except counting explicit direct prerequisites. List these in the foundation row or in src/slides/paths.js for book lessons. Add a neighborhood in src/slides/groups.js with a description in src/slides/introductions.js and coordinates in both layouts. Outputs are always computed from inputs.
+- Explain each new symbol where it first appears. Register operators in src/slides/notation.js with the concept that teaches them. Review the prose, pin meanings and examples for implicit prerequisites. Tests check registered notation and graph order. They cannot infer the intended meaning of every variable or phrase.
+- Add the matching neighborhood, concept title, zero count and stable ID to a new row in the public Examples tab. Keep existing IDs and totals intact.
+- Run npm test and npm run build:pages. Check all five zoom levels at phone and desktop sizes before publishing.
 
 ## Read and edit
 

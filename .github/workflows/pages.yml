@@ -27,7 +27,7 @@ jobs:
       - run: npm test
       - run: npm run build:pages
         env:
-          VITE_VOTE_URL: ${{ vars.VITE_VOTE_URL }}
+          VITE_EXAMPLES_URL: ${{ vars.VITE_EXAMPLES_URL }}
       - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: dist

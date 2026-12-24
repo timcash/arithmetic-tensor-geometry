@@ -1,3 +1,4 @@
+import { counters } from './counts.js'
 import { ease, taxi, along } from './motion.js'
 const { sin, cos, PI } = Math
 const range = (n) => Array.from({ length: n }, (_, i) => i)
@@ -8,6 +9,8 @@ export function model(f, scene, id) {
   const { phase: p, cube, rod, ball, sheet } = f
   const t = (p / (2 * PI)) % 1
   const a = []
+  const group = counters(f, scene, id, t)
+  if (group) return group
   if (['slice', 'fiber', 'entry', 'unit', 'flatten'].includes(scene)) {
     const gap = 0.7
     for (const k of five)
@@ -135,7 +138,7 @@ export function model(f, scene, id) {
             color = 'ink'
             v[1] += 0.33
           }
-          left = i === 3 && !j
+          left = id === 'diagonal' ? !i && !j : i === 3 && !j
           right = i === 1 && j === 1
           end = i === 4 && j === 4
         } else if (scene === 'outer') {
@@ -201,7 +204,7 @@ export function model(f, scene, id) {
         const block = i >= n - 3 && j >= n - 3
         const highlights = {
           matrix: [i === 2, j === 3, end],
-          identity: [i !== j, i === j, end],
+          identity: [id === 'diagonal' ? left : i !== j, i === j, end],
           outer: [!j && i > 0, !i && j > 0, end],
           block: [true, i < 3 && j >= 3, block],
           crop: [block, true, block],
@@ -278,6 +281,8 @@ export function model(f, scene, id) {
     rod(q, z, 'ink', 0.023, true)
     rod(r, z, 'ink', 0.023, true)
     ball(o, 'sky', 0.18)
+    if (id === 'projection') return [z, q, r]
+    if (id === 'vector-add' || id === 'span') return [q, r, z]
     return [q, z, r]
   }
   return graph(f, scene, id)
@@ -344,6 +349,10 @@ function graph(f, scene, id) {
       ball(v, 'sky', 0.255)
       if (scene === 'sphere' || scene === 'hex') rod(v, nodes[(i + Math.floor(n / 2)) % n], 'sky', 0.035)
     })
+    if (id === 'midpoint') {
+      wire(L, R)
+      return pins(L, mix(L, R, 0.5), R)
+    }
     if (scene === 'mid') {
       const m = mix(L, R, 0.5)
       wire(H, m, 'ink', [1, 2])
@@ -363,11 +372,25 @@ function graph(f, scene, id) {
       scene === 'steps' ? Math.floor(i / 2) - 1.5 : scene === 'curve' ? 1.65 * sin((i * PI) / 6) : 0,
       1.5 - i * 0.5,
     ])
+
+    if (
+      id === 'points' ||
+      id === 'order' ||
+      id === 'negative' ||
+      id === 'bounds' ||
+      id === 'midpoint' ||
+      id === 'extremes'
+    ) {
+      wire(row[0], row[3])
+      wire(row[3], row[6])
+      return pins(row[0], row[3], row[6])
+    }
     if (id === 'i-an-interior-site') row[3] = mix(row[0], row[6], 0.42)
     row.forEach((v, i) => {
       ball(v, 'sky', 0.17)
       if (i) wire(row[i - 1], v, 'blue')
     })
+    if (id === 'indices') return pins(row[0], row[1], row[6])
     if (scene === 'parallel' || scene === 'probe') {
       const row2 = row.map(([x, y, z]) => [x, y + 1.9, z - 1])
       row2.forEach((v, i) => {

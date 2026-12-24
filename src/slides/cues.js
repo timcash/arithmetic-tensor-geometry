@@ -145,7 +145,7 @@ const guide = new Map(
 )
 
 export function cue(slide, focus, color) {
-  const step = guide.get(slide.id)
+  const step = slide.equation ? slide : guide.get(slide.id)
   const template = step?.equation ?? '[0]\\quad[1]\\quad[2]'
   const math = template.replace(/\[([012])(?::([^\]]+))?\]/g, (_, n, tex) => {
     const term = tex ?? slide.tags[n][0]

@@ -11,7 +11,7 @@ function install(server) {
     const mod = server.ssrLoadModule
       ? await server.ssrLoadModule(catalog)
       : await import(pathToFileURL(resolve('.' + catalog)).href)
-    return mod.modules
+    return mod.slides
   }
   const db = voteService(load)
   server.middlewares.use(db.handle)
@@ -21,7 +21,7 @@ function install(server) {
 export default defineConfig({
   plugins: [
     react(),
-    { name: 'module-votes', configureServer: install, configurePreviewServer: install },
+    { name: 'example-requests', configureServer: install, configurePreviewServer: install },
   ],
   server: {
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.data/**'] },

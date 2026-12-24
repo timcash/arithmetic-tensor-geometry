@@ -53,7 +53,7 @@ export function openCells(layer, t) {
   const beat = Math.min(2, Math.floor(t * 3)),
     u = t * 3 - beat
   const grid = parts.cube.length >= 9 && !['rails', 'flow', 'swap', 'paths'].includes(slide.scene)
-  if (!grid) return
+  if (!grid || slide.scene === 'digits' || slide.scene === 'times' || slide.scene === 'share') return
   const tensor = parts.cube.length === 125
   const reveal = ease(u / 0.24) * ease((1 - u) / 0.18)
   parts.cube.forEach((cube, n) => {

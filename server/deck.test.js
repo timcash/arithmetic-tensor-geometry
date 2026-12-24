@@ -1,4 +1,4 @@
-import { modules } from '../src/slides/groups.js'
+import { slides as concepts } from '../src/slides/groups.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -48,10 +48,10 @@ test('all numbered sections have slides with valid math, source pages, and three
   }
 })
 
-test('module votes survive reopening, avoid duplicates, reject unknown IDs and support undo', async (t) => {
+test('example requests survive reopening, avoid duplicates, reject unknown IDs and support undo', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'atg-test-'))
   const file = join(dir, 'test.sqlite')
-  let db = voteService(() => modules, file)
+  let db = voteService(() => concepts, file)
   const server = createServer((req, res) => db.handle(req, res, () => res.end()))
   t.after(() => {
     server.close()
@@ -60,24 +60,24 @@ test('module votes survive reopening, avoid duplicates, reject unknown IDs and s
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const origin = 'http://127.0.0.1:' + server.address().port
-  const api = origin + '/api/module-votes'
-  const id = modules[0].key
+  const api = origin + '/api/example-requests'
+  const id = concepts[0].id
   const voter = crypto.randomUUID()
   const request = (method, key = id, token = voter, from = origin) =>
     fetch(api + '/' + key, { method, headers: { Origin: from, 'X-Vote-Id': token } })
   const totals = async () => await (await fetch(api)).json()
   for (let i = 0; i < 2; i++) assert.deepEqual(await (await request('PUT')).json(), { id, voted: true })
   db.close()
-  db = voteService(() => modules, file)
-  assert.deepEqual(await totals(), [{ module_id: id, votes: 1 }])
-  assert.equal((await request('PUT', slides[0].id)).status, 404)
+  db = voteService(() => concepts, file)
+  assert.deepEqual(await totals(), [{ concept_id: id, votes: 1 }])
+  assert.equal((await request('PUT', 'missing')).status, 404)
   assert.equal((await request('PUT', id, 'bogus')).status, 400)
   assert.equal((await request('DELETE', id, voter, 'https://example.org')).status, 403)
   const other = crypto.randomUUID()
   await request('PUT', id, other)
-  assert.deepEqual(await totals(), [{ module_id: id, votes: 2 }])
+  assert.deepEqual(await totals(), [{ concept_id: id, votes: 2 }])
   for (let i = 0; i < 2; i++) await request('DELETE')
-  assert.deepEqual(await totals(), [{ module_id: id, votes: 1 }])
+  assert.deepEqual(await totals(), [{ concept_id: id, votes: 1 }])
   await request('DELETE', id, other)
   assert.deepEqual(await totals(), [])
 })

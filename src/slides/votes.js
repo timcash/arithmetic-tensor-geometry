@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 
 const deployed = import.meta.env.MODE === 'pages'
-const endpoint = import.meta.env.VITE_VOTE_URL
-const prefix = 'atg-module-v1:'
+const endpoint = import.meta.env.VITE_EXAMPLES_URL
+const prefix = 'atg-examples-v1:'
 
 // Load the anonymous Apps Script frame only after an explicit vote. The inner
 // Google frame sends a ready signal addressed to the production site.
@@ -12,7 +12,7 @@ function remoteVote(payload) {
     const id = crypto.randomUUID()
     const frame = document.createElement('iframe')
     frame.hidden = true
-    frame.title = 'Submit module vote'
+    frame.title = 'Submit example request'
     frame.src = endpoint + '?id=' + id
     const timeout = setTimeout(() => finish(null), 25000)
     function finish(result) {
@@ -25,7 +25,7 @@ function remoteVote(payload) {
     function receive(event) {
       const msg = event.data
       if (
-        msg?.type !== 'module-vote' ||
+        msg?.type !== 'example-request' ||
         msg.id !== id ||
         !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(event.origin)
       )
@@ -37,8 +37,8 @@ function remoteVote(payload) {
     document.body.append(frame)
   })
 }
-async function localVote({ module, voter, voted }) {
-  const r = await fetch('/api/module-votes/' + module, {
+async function localVote({ concept, voter, voted }) {
+  const r = await fetch('/api/example-requests/' + concept, {
     method: voted ? 'PUT' : 'DELETE',
     headers: { 'X-Vote-Id': voter },
   })
@@ -64,14 +64,14 @@ export function useVotes(slide) {
     const timer = setTimeout(() => notify(''), 3200)
     return () => clearTimeout(timer)
   }, [notice])
-  const key = slide.moduleKey
+  const key = slide.id
   let voted = false
   try {
     voted = !!read(key)?.voted
   } catch {
     /* Explain unavailable storage on click. */
   }
-  async function split(remove = false) {
+  async function requestExamples(remove = false) {
     if (pending.current) return
     pending.current = true
     setBusy(true)
@@ -81,16 +81,16 @@ export function useVotes(slide) {
       // Save the token before sending so a lost response can be retried safely.
       localStorage.setItem(prefix + key, JSON.stringify(record))
       const send = deployed ? remoteVote : localVote
-      const result = await send({ module: key, voter: record.voter, voted: !remove })
+      const result = await send({ concept: key, voter: record.voter, voted: !remove })
       if (result?.id !== key || result.voted !== !remove) throw Error('Unconfirmed vote')
       localStorage.setItem(prefix + key, JSON.stringify({ ...record, voted: result.voted }))
-      notify((remove ? 'Vote removed for ' : 'Voted to split ') + slide.module)
+      notify((remove ? 'Request removed for ' : 'Requested more examples for ') + slide.title)
     } catch {
-      notify('Could not confirm your vote for ' + slide.module + '. Please try again.')
+      notify('Could not confirm your request for ' + slide.title + '. Please try again.')
     } finally {
       pending.current = false
       setBusy(false)
     }
   }
-  return { voted, split, notice, busy, available: !deployed || !!endpoint }
+  return { voted, requestExamples, notice, busy, available: !deployed || !!endpoint }
 }

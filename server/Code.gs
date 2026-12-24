@@ -9,7 +9,7 @@ function doGet(e) {
   CacheService.getScriptCache().put(ticket, id, 120)
   return HtmlService.createHtmlOutput(`<script>
     const site = '${site}', id = '${id}'
-    function send(result) { window.top.postMessage({type:'module-vote',id,result},site) }
+    function send(result) { window.top.postMessage({type:'example-request',id,result},site) }
     function receive(event) {
       if (event.origin !== site || event.source !== window.top || event.data?.id !== id) return
       removeEventListener('message',receive)
@@ -27,29 +27,26 @@ function uuid_(s) {
 
 function vote(ticket, data) {
   if (!uuid_(ticket) || !data || !uuid_(data.id) || !uuid_(data.voter) ||
-      typeof data.voted !== 'boolean' || !/^[a-z0-9-]{1,80}$/.test(data.module)) return null
+      typeof data.voted !== 'boolean' || !/^[a-z0-9-]{1,80}$/.test(data.concept)) return null
   const lock = LockService.getScriptLock()
   lock.waitLock(10000)
   try {
     const cache = CacheService.getScriptCache()
     if (cache.get(ticket) !== data.id) return null
     cache.remove(ticket)
-    const sheet = SpreadsheetApp.openById(sheetId).getSheetByName('Votes')
-    const names = sheet.getRange('B6:C46').getValues()
-    const index = names.findIndex(([area,name])=>{
-      const key = area.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-')
-      return key === data.module
-    })
+    const sheet = SpreadsheetApp.openById(sheetId).getSheetByName('Examples')
+    const ids = sheet.getRange('D2:D' + sheet.getLastRow()).getValues()
+    const index = ids.findIndex(row=>row[0] === data.concept)
     if (index < 0) return null
     const store = PropertiesService.getScriptProperties()
-    const prefix = data.module + ':'
+    const prefix = 'examples:' + data.concept + ':'
     const key = prefix + data.voter
     if (data.voted) store.setProperty(key,'1')
     else store.deleteProperty(key)
     const count = store.getKeys().filter(k=>k.startsWith(prefix)).length
-    sheet.getRange(6+index,5).setValue(count)
+    sheet.getRange(2+index,3).setValue(count)
     SpreadsheetApp.flush()
-    return {id:data.module,voted:data.voted}
+    return {id:data.concept,voted:data.voted}
   } finally {
     lock.releaseLock()
   }

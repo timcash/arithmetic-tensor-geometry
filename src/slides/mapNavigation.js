@@ -1,9 +1,10 @@
 // A second transform above the animated camera keeps the projection and
 // its SVG lines, HTML labels and hit targets in the same coordinate space.
-export const home = { x: 0, y: 0, scale: 1 }
+import { home, stops, stageFor } from './curriculum.js'
+export { home }
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi))
 export function moveMap(pose, from, to, factor, { width, height, top, bottom }) {
-  const scale = clamp(pose.scale * factor, 0.65, 6)
+  const scale = clamp(pose.scale * factor, 1, stops.at(-1))
   const ratio = scale / pose.scale
   const x = to.x - (from.x - pose.x) * ratio
   const y = to.y - (from.y - pose.y) * ratio
@@ -22,41 +23,27 @@ export function gesture(points) {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(a.x - b.x, a.y - b.y) }
 }
 
-export function attachMap(el, level, takeControl) {
-  let pose = home,
-    dragged = false,
+export function attachMap(el, current, change) {
+  let dragged = false,
     down,
     gestureScale = 1
   const points = new Map()
-  const plane = el.querySelector('.map-plane')
+
   const listeners = new AbortController()
   const on = (event, fn, capture = false) =>
     el.addEventListener(event, fn, { capture, passive: false, signal: listeners.signal })
-  function bounds() {
-    const width = el.clientWidth,
-      height = el.clientHeight
-    return { width, height, top: height * (level === 'atlas' ? 0.22 : 0.34), bottom: 0.88 * height }
-  }
-  function apply(next, smooth = false) {
-    pose = next
-    plane.style.transition = smooth ? 'transform .38s cubic-bezier(.2,.8,.2,1)' : 'none'
-    plane.style.transform = 'translate3d(' + pose.x + 'px,' + pose.y + 'px,0) scale(' + pose.scale + ')'
-    el.classList.toggle('moved', pose !== home)
-  }
   function move(from, to, factor, smooth = false) {
-    takeControl()
-    apply(moveMap(pose, from, to, factor, bounds()), smooth)
-  }
-  function zoom(factor) {
-    const { width, top, bottom } = bounds()
-    const center = { x: width / 2, y: (top + bottom) / 2 }
-    if (!factor) {
-      takeControl()
-      apply(home, true)
-    } else move(center, center, factor, true)
+    const { pose } = current()
+    const level = stageFor(pose.scale)
+    if (level >= 4 && factor === 1) return
+    const bounds = { width: el.clientWidth, height: el.clientHeight, top: 0, bottom: el.clientHeight }
+    const next = moveMap(pose, from, to, factor, bounds)
+    change(next, to, smooth)
   }
   const point = (e) => ({ x: e.clientX, y: e.clientY })
   on('wheel', (e) => {
+    const list = e.target.closest('.all-neighbors')
+    if (list && list.scrollHeight > list.clientHeight && !e.ctrlKey) return
     e.preventDefault()
     const p = point(e)
     const delta = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1
@@ -69,14 +56,17 @@ export function attachMap(el, level, takeControl) {
     } else move(p, p, Math.exp(clamp(-e.deltaY * delta * (e.ctrlKey ? 0.011 : 0.0025), -0.7, 0.7)))
   })
   on('pointerdown', (e) => {
-    if (e.button !== 0) return
+    if (!points.size) dragged = false
+    if (e.button !== 0 || e.target.closest('.deck-bottom,.all-neighbors')) return
+    if (current().level === 5 && e.pointerType === 'mouse') return
     if (!points.size) {
       dragged = false
       down = point(e)
     }
     points.set(e.pointerId, point(e))
     // Capture on the original element so a tap still activates the station.
-    e.target.setPointerCapture(e.pointerId)
+    const origin = e.target.closest('button,canvas') ?? el
+    origin.setPointerCapture(e.pointerId)
     if (points.size > 1) dragged = true
   })
   on('pointermove', (e) => {
@@ -108,7 +98,7 @@ export function attachMap(el, level, takeControl) {
     true,
   )
   on('dblclick', (e) => {
-    if (dragged || e.target.closest('button')) return
+    if (dragged || current().level >= 4 || e.target.closest('button')) return
     move(point(e), point(e), e.shiftKey ? 0.5 : 2, true)
   })
   // Safari reports trackpad pinches as gesture events.
@@ -121,13 +111,8 @@ export function attachMap(el, level, takeControl) {
     move(point(e), point(e), e.scale / gestureScale)
     gestureScale = e.scale
   })
-  return {
-    zoom,
-    dispose() {
-      listeners.abort()
-      el.classList.remove('dragging', 'moved')
-      plane.style.transition = 'transform .8s cubic-bezier(.3,0,.2,1)'
-      plane.style.transform = 'none'
-    },
+  return () => {
+    listeners.abort()
+    el.classList.remove('dragging')
   }
 }
