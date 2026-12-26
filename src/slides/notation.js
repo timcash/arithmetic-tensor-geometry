@@ -4,6 +4,7 @@ import { substitution } from './examples.js'
 // Symbols in the equation, its three callouts and the worked substitution
 // all use the same dictionary. The target is the lesson that teaches the mark.
 const vocabulary = `
+id|identity-arrow|The identity arrow leaves things unchanged
 angle|turns|∠ measures the turn between two directions
 circ|turns|° measures degrees, with 360 in a full turn
 =|equal|= means equal amounts
@@ -84,6 +85,15 @@ export function notation(s) {
     if (format.has(name)) continue
     let entry = dictionary.get(name)
     if (!entry) throw Error('Define ' + name + ' before using it in ' + s.id)
+    if (s.area === 'categories') {
+      if (name === 'circ') entry = { id: 'arrow-composition', text: 'Read g ∘ f as f followed by g' }
+      if (name === 'xrightarrow')
+        entry = { id: 'morphisms', text: 'The letter over an arrow names the morphism' }
+      if (name === 'times')
+        entry = { id: 'pair-functor', text: 'A × A is the set of ordered pairs of elements of A' }
+      if (name === '_')
+        entry = { id: 'identity-arrow', text: 'A lower letter names the object this arrow belongs to' }
+    }
     if (name === '^' && tex.slice(hit.index).startsWith('^\\circ')) continue
     if (name === '^' && tex.slice(hit.index).startsWith('^c'))
       entry = { id: 'partition', text: 'A raised c means the complement, everything on the other side' }

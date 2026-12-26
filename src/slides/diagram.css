@@ -1,0 +1,146 @@
+.category-diagram {
+  position: absolute;
+  inset: 23% 4% 26%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 1vh;
+  justify-content: center;
+}
+.category-diagram svg {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: visible;
+}
+.category-diagram text {
+  font:
+    540 21px Inter,
+    sans-serif;
+  fill: #424c5b;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.category-diagram .object {
+  font: italic 520 28px var(--serif);
+}
+.category-diagram .sample {
+  font: 520 20px var(--mono);
+}
+.category-diagram .active text {
+  fill: var(--focus);
+}
+.category-diagram g > path,
+.category-diagram g > circle,
+.category-diagram text {
+  transition:
+    stroke 0.28s,
+    fill 0.28s;
+}
+.diagram-foot {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(13px, 1.28vw, 20px);
+  min-height: 36px;
+  text-align: center;
+  color: #464d58;
+}
+.diagram-foot button {
+  font: 500 15px var(--mono);
+  color: #2453e7;
+  white-space: nowrap;
+  padding: 8px 15px;
+  border: 1px solid #2453e74d;
+  border-radius: 22px;
+  background: white;
+}
+.diagram-foot button:hover {
+  background: #eaf0ff;
+}
+.diagram-foot button span {
+  font-size: 19px;
+}
+.learn-links {
+  display: flex;
+  gap: 6px;
+}
+.atlas-actions .learn:not(.primary) {
+  color: #323a4b;
+  background: white;
+  border: 1px solid #0001;
+}
+.start-category {
+  pointer-events: auto;
+  color: #2453e7;
+  font:
+    550 14px Inter,
+    sans-serif;
+  margin-top: 9px;
+  min-height: 28px;
+}
+.clustered .world .region.center-title {
+  font: 530 clamp(17px, 1.72vw, 32px)/1.05 var(--serif);
+  letter-spacing: -0.045em;
+  padding: 3px 7px;
+  max-width: none;
+  white-space: nowrap;
+}
+@media (max-width: 700px), (max-aspect-ratio: 92/100) {
+  .category-diagram {
+    inset: 30% 2% 27%;
+  }
+  .category-diagram .sample {
+    font-size: 17px;
+  }
+  .category-diagram .rule {
+    font-size: 19px;
+  }
+  .diagram-foot {
+    font-size: 12px;
+    gap: 9px;
+  }
+  .diagram-foot button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .clustered .world .region.center-title {
+    font-size: 15px;
+  }
+}
+@media (max-width: 740px) {
+  .learn-links {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 3px;
+  }
+  .atlas-actions {
+    align-items: flex-start;
+  }
+  .atlas-actions .learn {
+    height: 29px;
+  }
+}
+@media (max-width: 350px) {
+  .atlas-actions button {
+    padding: 0 5px;
+  }
+  .learn-links svg {
+    display: none;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .category-diagram {
+    inset: 27% 3% 22%;
+  }
+  .diagram-foot {
+    font-size: 10px;
+    gap: 6px;
+    min-height: 22px;
+  }
+  .diagram-foot button {
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+}

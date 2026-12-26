@@ -6,7 +6,7 @@ import { areas, byId } from './groups'
 import { ArrowRight, ArrowLeft } from 'lucide-react'
 import { Equation } from './Explanation'
 
-function Network({ graph, view, open, zoomArea }) {
+function Network({ graph, view, open, zoomArea, startGuide }) {
   const [hover, setHover] = useState(null)
   const {
     level,
@@ -38,7 +38,13 @@ function Network({ graph, view, open, zoomArea }) {
     n.y * scale + y < graph.height
   if (!wide) {
     const weight = (s) =>
-      s === focus ? 1000 : neighbors.has(s.id) ? 100 : s.outputs.length * 3 + s.inputs.length
+      s === focus
+        ? 1000
+        : neighbors.has(s.id)
+          ? 100
+          : s.area === focus.area
+            ? 60
+            : s.outputs.length * 3 + s.inputs.length
     for (const n of graph.nodes.filter(visible).sort((a, b) => weight(b) - weight(a))) {
       const cx = n.x * scale + x,
         cy = n.y * scale + y
@@ -183,17 +189,20 @@ function Network({ graph, view, open, zoomArea }) {
           ))}
         {level <= 2 &&
           graph.areas
-            .filter(
-              (a) =>
-                !clustered ||
-                !wide ||
-                (!graph.globe && graph.width >= 970 && graph.height >= 685) ||
-                a.key === focus.area,
+            .filter((a) =>
+              a.central
+                ? wide || focus.area !== a.key
+                : !clustered ||
+                  !wide ||
+                  (!graph.globe && graph.width >= 970 && graph.height >= 685) ||
+                  a.key === focus.area,
             )
             .map((a) => (
               <button
                 key={a.key}
-                className={'region' + (focus.area === a.key ? ' chosen' : '')}
+                className={
+                  'region' + (a.central ? ' center-title' : '') + (focus.area === a.key ? ' chosen' : '')
+                }
                 style={{ left: a.x, top: a.label }}
                 onPointerEnter={(e) => {
                   if (e.pointerType === 'mouse' && !e.buttons) setHover(a.start)
@@ -212,6 +221,11 @@ function Network({ graph, view, open, zoomArea }) {
         <header className="map-heading" key={area.key}>
           <h1>{area.title}</h1>
           <p>{area.description}</p>
+          {area.key === 'categories' && (
+            <button className="start-category" onClick={() => startGuide('categories')}>
+              Play category theory <ArrowRight size={15} />
+            </button>
+          )}
         </header>
       )}
     </div>
@@ -252,7 +266,7 @@ export function Connections({ slide, full, open, zoomOut }) {
         const count = full
           ? innerWidth < 700 || innerHeight < 611
             ? 1
-            : slide.scene === 'lens'
+            : ['lens', 'diagram'].includes(slide.scene)
               ? 2
               : 3
           : list.length

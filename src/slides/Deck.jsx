@@ -19,16 +19,30 @@ import Scene from './Scene'
 import Explanation from './Explanation'
 import { NetworkMap, Connections } from './Map'
 import { useVotes } from './votes'
+import Diagram from './Diagram.jsx'
 import Lens from './Lens.jsx'
 import { path } from './conformal'
 import { clusterLayout } from './clusters'
 import './deck.css'
 import './atlas.css'
-const route = path.map((id) => byId.get(id).index)
-const guided = (graph, i = 0, smooth = true) => ({
-  ...locate(graph, route[(i + route.length) % route.length], 5, true, smooth),
-  guide: true,
-})
+const guides = new Map([
+  [
+    'mappings',
+    { slug: 'conformal', label: 'Conformal maps', route: path.map((id) => byId.get(id).index) },
+  ],
+  [
+    'categories',
+    {
+      slug: 'category-theory',
+      label: 'Category theory',
+      route: areas.get('categories').members.map((s) => s.index),
+    },
+  ],
+])
+function guided(graph, key, i = 0, smooth = true) {
+  const { route } = guides.get(key)
+  return { ...locate(graph, route[(i + route.length) % route.length], 5, true, smooth), guide: true }
+}
 
 const rates = [1, 1.5, 2, 0.5]
 const names = ['All neighborhoods', 'Neighborhood', 'Concepts', 'All connections', 'Lesson']
@@ -41,8 +55,11 @@ function locate(graph, index, level, auto = false, smooth = true) {
 function readHash(graph) {
   const [, type, id, lesson] = location.hash.split('/')
   if (type === 'globe' || type === 'explore')
-    return locate(graph, byId.get(type === 'globe' ? 'sphere-lift' : 'conformal').index, 1, false, false)
-  if (!type || type === 'conformal') return guided(graph, Math.max(0, path.indexOf(id)), false)
+    return locate(graph, byId.get('category').index, 1, false, false)
+  for (const [key, { slug, route }] of guides) {
+    if ((type || 'conformal') === slug)
+      return guided(graph, key, Math.max(0, route.indexOf(byId.get(id)?.index)), false)
+  }
   const area = areas.get(id)
   const s =
     ['modules', 'links', 'concepts', 'slides'].includes(type) &&
@@ -51,7 +68,10 @@ function readHash(graph) {
   return locate(graph, area?.start ?? 0, type === 'areas' && area ? 2 : 1, type === 'tour', false)
 }
 function url({ level, index, auto, guide }) {
-  if (guide) return index === route[0] ? 'conformal' : 'conformal/' + slides[index].id
+  if (guide) {
+    const { slug, route } = guides.get(slides[index].area)
+    return index === route[0] ? slug : slug + '/' + slides[index].id
+  }
   const s = slides[index]
   if (auto) return level === 5 ? 'slides/' + s.id : 'map/' + s.area
   return ['', 'explore', 'areas/' + s.area, 'concepts/' + s.id, 'links/' + s.id, 'slides/' + s.id][level]
@@ -74,8 +94,10 @@ export default function Deck() {
   const current = useRef(view),
     actions = useRef({})
   const { level, index, auto, guide } = view
-  const chapter = route.indexOf(index)
   const slide = slides[index]
+  const lessonGuide = guides.get(slide.area)
+  const route = lessonGuide?.route
+  const chapter = route?.indexOf(index)
   const { voted, requestExamples, notice, busy, available } = useVotes(slide)
   function update(next) {
     current.current = next
@@ -88,7 +110,12 @@ export default function Deck() {
   }
   function teach(i = 0) {
     clock.current = 0
-    update(guided(graph, i))
+    update(guided(graph, slide.area, i))
+  }
+  function startGuide(key) {
+    rate(1)
+    clock.current = 0
+    update(guided(graph, key))
   }
   function zoom(l) {
     if (l >= 1 && l <= 5) open(index, l)
@@ -243,7 +270,13 @@ export default function Deck() {
   const showMap = () => (level === 1 ? open(index, 1) : zoom(1))
   return (
     <main ref={root} className={'deck zoom-' + level}>
-      <NetworkMap graph={graph} view={view} open={open} zoomArea={(a, l) => open(a.start, l)} />
+      <NetworkMap
+        startGuide={startGuide}
+        graph={graph}
+        view={view}
+        open={open}
+        zoomArea={(a, l) => open(a.start, l)}
+      />
       {level === 1 && (
         <div className="atlas-actions">
           <div>
@@ -259,23 +292,25 @@ export default function Deck() {
               </button>
             ))}
           </div>
-          <button
-            className="learn"
-            onClick={() => {
-              rate(1)
-              teach()
-            }}
-          >
-            <Play size={13} fill="currentColor" />
-            Conformal maps
-          </button>
+          <section className="learn-links" aria-label="Guides">
+            {[...guides].map(([key, g]) => (
+              <button
+                key={key}
+                className={'learn' + (key === 'categories' ? ' primary' : '')}
+                onClick={() => startGuide(key)}
+              >
+                <Play size={12} fill="currentColor" />
+                {g.label}
+              </button>
+            ))}
+          </section>
         </div>
       )}
       {full && (
-        <div className={'stage' + (slide.scene === 'lens' ? ' lab' : '')}>
-          {slide.scene === 'lens' ? (
+        <div className={'stage' + (lessonGuide ? ' lab' : '')}>
+          {lessonGuide ? (
             <>
-              <div role="navigation" className="guide" aria-label="Conformal geometry">
+              <div role="navigation" className="guide" aria-label={areas.get(slide.area).title}>
                 <button aria-label="Previous concept" onClick={() => teach(chapter - 1)}>
                   <ChevronLeft size={17} />
                 </button>
@@ -283,7 +318,7 @@ export default function Deck() {
                   title={guide ? 'Explore this neighborhood' : 'Start guided path'}
                   onClick={() => (guide ? open(index, 2) : teach(chapter))}
                 >
-                  {guide ? 'Conformal geometry' : 'Play conformal guide'}{' '}
+                  {guide ? areas.get(slide.area).title : 'Play ' + lessonGuide.label}{' '}
                   <span>
                     {chapter + 1} / {route.length}
                   </span>
@@ -303,7 +338,11 @@ export default function Deck() {
                   See the map on a sphere <ChevronRight size={14} />
                 </button>
               )}
-              <Lens slide={slide} focus={beat.focus} time={time} />
+              {slide.scene === 'diagram' ? (
+                <Diagram slide={slide} focus={beat.focus} time={time} />
+              ) : (
+                <Lens slide={slide} focus={beat.focus} time={time} />
+              )}
             </>
           ) : (
             <Scene slide={slide} focus={beat.focus} time={time} playing />
@@ -362,7 +401,9 @@ export default function Deck() {
             ))}
             <input
               type="range"
-              aria-label={guide ? 'Conformal path' : looping ? 'Lesson step' : 'Tour timeline'}
+              aria-label={
+                guide ? lessonGuide.label + ' path' : looping ? 'Lesson step' : 'Tour timeline'
+              }
               min="1"
               max={guide ? route.length : looping ? 3 : slides.length}
               value={guide ? chapter + 1 : looping ? beat.focus + 1 : index + 1}

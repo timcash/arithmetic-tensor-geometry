@@ -1,7 +1,7 @@
 import { forceSimulation, forceX, forceY, forceLink, forceCollide, forceManyBody } from 'd3-force'
 import { line, curveBundle } from 'd3-shape'
 import { lift } from './projections.js'
-import { neighborhoods, slides, byId } from './groups.js'
+import { neighborhoods, slides, byId, areas as syllabus } from './groups.js'
 
 const families = [
   ['Foundations', 'count ops sets discrete'],
@@ -99,9 +99,40 @@ export function clusterLayout(width, height, globe = false) {
       })
     }
   }
+  // The definition occupies the pole, with its prerequisites and examples
+  // in a small orbit. The center represents shared structure, not a root.
+  const core = syllabus.get('categories')
+  const hub = { ...core, ...project(0, 0), central: true }
+  // Place examples next to the subjects that supply their arrows.
+  const anchors = [
+    'morphisms',
+    'arrow-composition',
+    'identity-arrow',
+    'associativity',
+    'isomorphisms',
+    'matrix-category',
+    'commuting-square',
+    'naturality',
+    'pair-functor',
+    'order-category',
+    'path-category',
+  ]
+  const orbit = core.members
+    .filter((s) => s.id !== 'category')
+    .sort((a, b) => anchors.indexOf(a.id) - anchors.indexOf(b.id))
+  regions.set(core.key, hub)
   const spacing = Math.min(width / 1250, height / 810)
   const nodes = slides.map((s) => {
     const area = regions.get(s.area)
+    if (area.central) {
+      const j = orbit.indexOf(s)
+      const a = (j / orbit.length) * TAU - Math.PI * 0.77
+      const r = j < 0 ? 0 : 1
+      return {
+        ...s,
+        ...project(r * Math.cos(a) * (globe ? 0.16 : 0.188), r * Math.sin(a) * (globe ? 0.16 : 0.216)),
+      }
+    }
     const [dx, dy] = offsets[s.index]
     return {
       ...s,
@@ -113,6 +144,22 @@ export function clusterLayout(width, height, globe = false) {
   })
   const areas = Array.from(regions.values())
   for (const a of areas) a.label = Math.min(...a.members.map((n) => nodes[n.index].y)) - 12
+  hub.label -= narrow ? 0 : 5
+
+  function trunk(a, b) {
+    if (a.central || b.central) return [(a.central ? b : a).family]
+    if (a.family === b.family) return [a.family]
+    // Cross-family bundles skirt the inner orbit, including diametrically
+    // opposite endpoints. They never use an unrelated concept as a waypoint.
+    const i = sectors.indexOf(a.family),
+      j = sectors.indexOf(b.family)
+    const steps = (j - i + 6) % 6
+    const delta = steps > 3 ? steps - 6 : steps
+    const points = []
+    for (let k = 0; k <= Math.abs(delta); k++)
+      points.push(ellipse((TAU * (i + 0.5 + k * Math.sign(delta))) / 6 - Math.PI, 0.365))
+    return points
+  }
   // Follow the hierarchy only up to the endpoints' common ancestor. At
   // closer range unbundle the last mile to expose individual prerequisites.
   const edges = nodes.flatMap((target) =>
@@ -121,8 +168,10 @@ export function clusterLayout(width, height, globe = false) {
       const a = regions.get(source.area),
         b = regions.get(target.area)
       const local = a === b
-      const hubs = a.family === b.family ? [a.family] : [a.family, b.family]
-      const via = local ? [source, target] : [source, a, ...hubs, b, target]
+      const hubs = local ? [] : trunk(a, b)
+      const via = local
+        ? [source, target]
+        : [source, ...(!a.central ? [a] : []), ...hubs, ...(!b.central ? [b] : []), target]
       return {
         source,
         target,

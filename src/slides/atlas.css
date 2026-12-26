@@ -246,7 +246,8 @@
   white-space: nowrap;
 }
 .lab ~ .neighbors.brief {
-  bottom: 14%;
+  bottom: max(14%, 82px);
+  max-height: 15%;
 }
 .lab ~ .neighbors.brief button {
   padding-top: 2px;

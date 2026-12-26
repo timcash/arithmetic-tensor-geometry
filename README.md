@@ -16,6 +16,12 @@ Press Ctrl+C in the terminal to stop the development server. Run `npm run dev` t
 
 Run `npm test` to check section coverage, formulas, scene anchors and SQLite persistence. Run `npm run build` and then `npm run preview` for a local production preview with the same database. A static copy of `dist/` alone cannot save local example requests.
 
+## Category theory
+
+[Play the twelve lessons](https://timcash.github.io/arithmetic-tensor-geometry/#/category-theory) or select Category theory at the center of the cluster or sphere view. The center represents a common language for composition. Prerequisites still run from basic concepts to advanced ones in the subway layout.
+
+Follow the moving dots through functions, paths, comparisons and matrices. Change the input with the x button. In the [commuting square](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/commuting-square), check that adding one then doubling gives the same result as doubling then adding two. The last two lessons use ordered pairs to introduce functors and natural transformations.
+
 ## Conformal geometry
 
 The home page starts a nine-concept guide. Drag P on the original grid and watch the corresponding point on the curved grid. Read the angle between the tangents. The dashed circles show the same test wheel before and after the local linear transformation. Compare the [unequal stretch](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/stretch-test) and the [exception at zero](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/critical-zero). The last scene lifts a plane onto a unit sphere.
@@ -24,7 +30,7 @@ The guide starts with the target idea, then visits its prerequisites and example
 
 ## The concept graph
 
-[Explore the map](https://timcash.github.io/arithmetic-tensor-geometry/#/explore) to browse without autoplay. The 224 concepts include 82 foundations, 133 book concepts and nine lessons in conformal geometry. The 27 neighborhoods share 560 directed links. Counting is the starting point. The full tour follows a topological order, so each prerequisite comes before the concepts that use it.
+[Explore the map](https://timcash.github.io/arithmetic-tensor-geometry/#/explore) to browse without autoplay. The 236 concepts include 82 foundations, 133 book concepts, nine lessons in conformal geometry and twelve in category theory. The 28 neighborhoods share 589 directed links. Counting is the starting point. The full tour follows a topological order, so each prerequisite comes before the concepts that use it.
 
 Choose Clusters for six families on two rings. A seeded force simulation arranges each neighborhood once. Curves share control points at common neighborhoods and families, then separate as you zoom in. Blue paths lead into the focused concept and teal paths lead out. The [sphere](https://timcash.github.io/arithmetic-tensor-geometry/#/globe) projects the same clusters onto the visible southern cap using inverse stereographic projection. The flat screen view foreshortens angles near the rim. The [subway](https://timcash.github.io/arithmetic-tensor-geometry/#/subway) keeps prerequisite order from left to right on wide screens.
 
