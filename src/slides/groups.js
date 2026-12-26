@@ -1,4 +1,5 @@
 import { slides as catalog } from './catalog.js'
+import { bridges } from './bridges.js'
 import { categories } from './categories.js'
 import { mappings } from './conformal.js'
 import { basics } from './foundations.js'
@@ -36,9 +37,10 @@ const regions = [
   ['plane', 'Modular plane', 13.6, 2.05],
   ['mappings', 'Conformal geometry', 12.35, 0],
   ['categories', 'Category theory', 13.6, 0.6],
+  ['bridges', 'Transformations', 13.6, 3.38],
 ]
 const book = new Map(catalog.map((s) => [s.id, s]))
-const lessons = [...basics, ...mappings, ...categories]
+const lessons = [...basics, ...mappings, ...categories, ...bridges]
 let region
 for (const row of paths.trim().split('\n')) {
   if (row.startsWith('@')) {

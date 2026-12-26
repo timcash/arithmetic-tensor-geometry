@@ -4,9 +4,9 @@ import { cue } from './cues'
 import { examples, substitution } from './examples.js'
 import { colors } from './colors'
 
-export function Equation({ slide, focus }) {
+export function Equation({ slide, focus, multi = false, calculation }) {
   const equation = useRef(null)
-  const { math } = cue(slide, focus, colors[focus])
+  const math = calculation || cue(slide, focus, multi ? colors : colors[focus]).math
   useLayoutEffect(() => {
     const box = equation.current
     const fit = () => {
@@ -28,23 +28,14 @@ export function Equation({ slide, focus }) {
 }
 
 export default function Explanation({ slide, focus, result }) {
-  const calculation = (result || !examples.get(slide.id)?.operation) && substitution(slide.id, colors[2])
+  const calculation =
+    focus === 2 && (result || !examples.get(slide.id)?.operation) && substitution(slide.id, colors[2])
   const { caption } = cue(slide, focus, colors[focus])
   return (
-    <div className={'lesson ' + (slide.title.length > 20 ? 'long' : '')}>
+    <div className={'lesson ' + (slide.title.length > 24 ? 'long' : '')}>
       <h1>{slide.title}</h1>
-      <Equation slide={slide} focus={focus} />
       <p key={focus}>{caption}</p>
-      {focus === 2 && calculation && (
-        <div className="substitution">
-          <span>e.g.</span>
-          <span
-            dangerouslySetInnerHTML={{
-              __html: katex.renderToString(calculation, { throwOnError: false }),
-            }}
-          />
-        </div>
-      )}
+      <Equation calculation={calculation} slide={slide} focus={focus} multi={slide.scene === 'bridge'} />
     </div>
   )
 }

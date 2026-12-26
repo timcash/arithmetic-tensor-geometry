@@ -1,0 +1,428 @@
+.presentation {
+  --start: #2453e7;
+  --rule: #007f79;
+  --end: #d8540a;
+  background: radial-gradient(ellipse at 50% 46%, #fff 20%, #f6f7f9 100%);
+}
+.presentation:after,
+.slide-controls:before {
+  display: none;
+}
+.presentation .lesson {
+  top: 5.5%;
+  width: 70%;
+  max-width: 1100px;
+}
+.presentation .lesson h1 {
+  font-size: clamp(32px, min(4.65vw, 7.55vh), 88px);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.presentation .lesson.long h1 {
+  font-size: min(3.9vw, 6.2vh);
+}
+.presentation .lesson p {
+  max-width: 42em;
+  width: 100%;
+  font-size: clamp(14px, min(1.4vw, 2.35vh), 24px);
+  line-height: 1.38;
+  margin: 1.35vh 0 0;
+  color: #424853;
+}
+.presentation .lesson .equation {
+  margin-top: 1.1vh;
+  font-size: min(2.72vw, 4.25vh);
+  height: 1.36em;
+}
+.presentation .space {
+  mask-image: linear-gradient(transparent 21%, black 39%, black 70%, transparent 86%);
+}
+.presentation .lens,
+.bridge-scene {
+  position: absolute;
+  inset: 28% 0 auto;
+  width: 100%;
+  height: 48%;
+  touch-action: none;
+  cursor: grab;
+}
+.bridge-scene:active {
+  cursor: grabbing;
+}
+.presentation .category-diagram {
+  inset: 29% 3% 24%;
+  gap: 0;
+}
+.presentation .diagram-foot {
+  font-size: clamp(12px, 1.12vw, 18px);
+  min-height: 3vh;
+}
+.presentation .category-diagram g[role='button'] {
+  cursor: pointer;
+}
+.presentation .category-diagram g[role='button']:hover circle {
+  stroke: var(--start);
+}
+.locator {
+  position: absolute;
+  top: 4%;
+  right: var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #555f6d;
+  font:
+    520 clamp(11px, 0.92vw, 16px) Inter,
+    sans-serif;
+}
+.locator svg {
+  width: clamp(108px, 15vw, 255px);
+  height: min(14vh, 11vw);
+  overflow: visible;
+}
+.locator:hover {
+  color: #2453e7;
+}
+.mapping {
+  position: absolute;
+  top: 81%;
+  left: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 32fr 20fr 32fr;
+  align-items: center;
+  transform: translateY(-50%);
+  padding: 0 8%;
+  text-align: center;
+  pointer-events: none;
+  animation: reveal 0.35s;
+}
+.mapping > span {
+  font: 520 clamp(21px, min(2.42vw, 4vh), 45px)/1.12 var(--serif);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  color: var(--start);
+  padding: 0 0.25em;
+}
+.mapping > span:last-child {
+  color: var(--end);
+}
+.mapping > div {
+  position: relative;
+  font:
+    550 clamp(13px, min(1.18vw, 2.2vh), 20px)/1.25 Inter,
+    sans-serif;
+  color: var(--rule);
+}
+.mapping > div span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0.9em;
+  width: 100%;
+  text-wrap: balance;
+}
+.mapping i {
+  display: block;
+  position: relative;
+  height: 2px;
+  background: linear-gradient(90deg, #2453e780, #007f79 55%, #d8540ad0);
+}
+.mapping i:after {
+  position: absolute;
+  content: '';
+  width: 10px;
+  height: 10px;
+  right: 0;
+  top: 50%;
+  border-top: 2px solid var(--end);
+  border-right: 2px solid var(--end);
+  transform: translateY(-50%) rotate(45deg);
+}
+.mapping b {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%);
+  border-radius: 100%;
+  outline: 2px solid white;
+  animation: across 3.5s ease-in-out infinite;
+}
+@keyframes across {
+  0% {
+    left: 0%;
+    background: var(--start);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    background: var(--rule);
+  }
+  85%,
+  100% {
+    left: 99%;
+    background: var(--end);
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
+}
+.held .mapping b {
+  animation-play-state: paused;
+}
+.slide-controls {
+  bottom: 4%;
+  gap: clamp(12px, 2vw, 32px);
+  flex-wrap: nowrap;
+}
+.slide-controls .timeline {
+  gap: 13px;
+}
+.slide-controls .track {
+  height: 3px;
+  background: #dce0e5;
+}
+.slide-controls .elapsed {
+  background: #465363;
+}
+.slide-controls .transport {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.slide-controls .transport button {
+  width: 36px;
+}
+.slide-controls .speed {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.slide-controls .request {
+  border-radius: 22px;
+}
+@media (max-width: 800px) {
+  .presentation .lesson {
+    top: 4%;
+    width: 69%;
+  }
+  .presentation .lesson h1 {
+    font-size: min(6vw, 6.6vh);
+  }
+  .presentation .lesson.long h1 {
+    font-size: min(5vw, 6vh);
+  }
+  .presentation .lesson p {
+    max-width: 90vw;
+    font-size: clamp(13px, 2.05vw, 16px);
+  }
+  .presentation .lesson .equation {
+    width: 88vw;
+    font-size: min(4.4vw, 4.1vh);
+  }
+  .locator svg {
+    width: 19vw;
+    height: 13vw;
+  }
+  .locator span {
+    font-size: 11px;
+    max-width: 21vw;
+  }
+  .mapping {
+    padding: 0 3%;
+    grid-template-columns: 35fr 30fr 35fr;
+  }
+  .mapping > span {
+    font-size: clamp(17px, 3.25vw, 25px);
+  }
+  .mapping > div {
+    font-size: clamp(11px, 2.05vw, 15px);
+  }
+  .zoom-5 .slide-controls .timeline {
+    order: initial;
+    flex-basis: 0;
+    margin: 0;
+  }
+  .slide-controls .transport button {
+    width: 29px;
+  }
+  .slide-controls .speed {
+    width: 27px;
+  }
+  .slide-controls {
+    gap: 10px;
+  }
+}
+@media (max-width: 550px) {
+  .presentation .lesson {
+    top: 4%;
+    width: 65%;
+  }
+  .presentation .lesson h1 {
+    font-size: min(8vw, 5.1vh);
+    min-height: 8vh;
+    display: flex;
+    align-items: center;
+  }
+  .presentation .lesson.long h1 {
+    font-size: min(6.6vw, 4.65vh);
+  }
+  .presentation .lesson p {
+    width: 90vw;
+    line-height: 1.35;
+    margin-top: 1.6vh;
+    font-size: clamp(12px, 1.8vh, 16px);
+  }
+  .presentation .lesson .equation {
+    font-size: min(6.75vw, 3.6vh);
+    margin-top: 1vh;
+  }
+  .presentation .bridge-scene,
+  .presentation .lens {
+    top: 31%;
+    height: 41%;
+  }
+  .presentation .bridge-scene {
+    top: 30%;
+    height: 39%;
+  }
+  .locator {
+    top: 2.5%;
+    gap: 0;
+  }
+  .locator svg {
+    width: 22vw;
+    height: min(6.7vh, 15vw);
+  }
+  .locator span {
+    font-size: 10px;
+    max-width: 25vw;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .mapping.paired {
+    top: 73%;
+  }
+  .mapping {
+    top: 78%;
+    padding: 0 1.5%;
+    grid-template-columns: 34fr 32fr 34fr;
+  }
+  .mapping > span {
+    font-size: clamp(15px, 4.45vw, 22px);
+    overflow-wrap: anywhere;
+  }
+  .mapping > div span {
+    bottom: 0.7em;
+  }
+  .mapping i:after {
+    height: 7px;
+    width: 7px;
+  }
+  .mapping b {
+    width: 7px;
+    height: 7px;
+  }
+  .slide-controls {
+    flex-wrap: wrap;
+    bottom: 3%;
+  }
+  .zoom-5 .slide-controls .timeline {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .slide-controls .transport {
+    gap: 10px;
+  }
+  .slide-controls .transport button {
+    width: 33px;
+  }
+  .slide-controls .request {
+    font-size: 12px;
+    padding: 0 12px;
+  }
+  .presentation .category-diagram {
+    inset: 31% 1% 29%;
+  }
+  .presentation .space {
+    mask-image: linear-gradient(transparent 24%, black 35%, black 69%, transparent 78%);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .presentation .lesson {
+    top: 3%;
+    width: 77%;
+  }
+  .presentation .lesson h1,
+  .presentation .lesson.long h1 {
+    font-size: 6.6vh;
+  }
+  .presentation .lesson p {
+    font-size: clamp(10px, 2.9vh, 14px);
+    margin-top: 1vh;
+    width: 85%;
+    line-height: 1.2;
+  }
+  .presentation .lesson .equation {
+    font-size: 4.75vh;
+    width: 94%;
+  }
+  .mapping {
+    top: 78%;
+  }
+  .mapping > span {
+    font-size: 4.2vh;
+  }
+  .mapping > div {
+    font-size: 2.9vh;
+  }
+  .slide-controls {
+    bottom: 1%;
+  }
+  .locator svg {
+    height: 14vh;
+    width: 14vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mapping b {
+    display: none;
+  }
+}
+.learn-links select {
+  display: none;
+}
+@media (min-width: 800px) {
+  .paired > div {
+    transform: translateY(-29vh);
+    justify-self: center;
+    width: 85%;
+  }
+  .paired > div span {
+    bottom: 1.1em;
+    font-size: 1.12em;
+  }
+}
+@media (max-width: 930px) {
+  .atlas-actions .learn-links button {
+    display: none;
+  }
+  .atlas-actions .learn-links select {
+    display: block;
+    border-radius: 24px;
+    font: inherit;
+    background: #2453e7;
+    color: white;
+    padding: 8px 11px;
+    border: 0;
+    cursor: pointer;
+  }
+  .atlas-actions {
+    align-items: center;
+  }
+}

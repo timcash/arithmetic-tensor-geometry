@@ -7,7 +7,7 @@ const families = [
   ['Foundations', 'count ops sets discrete'],
   ['Algebra', 'algebra powers modular numbers rank'],
   ['Geometry', 'shape vectors geometry mappings tools'],
-  ['Multilinear algebra', 'tables matrices tensors graphs'],
+  ['Multilinear algebra', 'tables matrices tensors bridges graphs'],
   ['Computation', 'bits circuits plans routing plane'],
   ['Optimization', 'costs errors compression reduction'],
 ]

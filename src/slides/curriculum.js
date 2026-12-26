@@ -43,6 +43,7 @@ export function layout(width, height) {
     [3, 7],
     [0, 3],
     [0, 6],
+    [0, 5],
   ]
   for (const [i, area] of neighborhoods.entries()) {
     const [a, b] = portrait ? mobile[i] : [area.x, area.y]
@@ -144,4 +145,21 @@ export function center(graph, point, stage) {
 export function nearest(graph, pose, p) {
   const score = (n) => (n.x * pose.scale + pose.x - p.x) ** 2 + (n.y * pose.scale + pose.y - p.y) ** 2
   return graph.nodes.reduce((a, b) => (score(a) <= score(b) ? a : b))
+}
+
+// Preserve the last viewport, including a manual pan between zoom stops.
+// Coordinates are normalized so going back after a resize stays on the same area.
+export function rememberMap(graph, view) {
+  const { x, y, scale } = view.pose
+  return { index: view.index, level: view.level, scale, x: x / graph.width, y: y / graph.height }
+}
+export function recallMap(graph, origin) {
+  const { index, level, scale, x, y } = origin
+  return {
+    index,
+    level,
+    pose: { x: x * graph.width, y: y * graph.height, scale },
+    auto: false,
+    smooth: true,
+  }
 }

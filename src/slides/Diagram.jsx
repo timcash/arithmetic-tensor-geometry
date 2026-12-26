@@ -90,7 +90,7 @@ export default function Diagram({ slide, focus, time }) {
       <svg
         ref={ref}
         viewBox={`0 0 ${w} 330`}
-        role="img"
+        role={fixed ? 'img' : 'group'}
         aria-label={slide.captions[focus] + ' ' + caption}
       >
         <defs>
@@ -133,7 +133,23 @@ export default function Diagram({ slide, focus, time }) {
           const lit = objects?.[focus].includes(i) ?? active.some((j) => edges[j][1] === i)
           const [cx, cy] = positions[i]
           return (
-            <g key={i} className={lit ? 'active' : ''} transform={`translate(${cx},${cy})`}>
+            <g
+              key={i}
+              {...(!fixed && i === 0
+                ? {
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-label': 'Change input, currently ' + x,
+                    onClick: () => setX((x % 3) + 1),
+                    onKeyDown: (e) => {
+                      if (e.key === 'Enter') setX((x % 3) + 1)
+                    },
+                  }
+                : {})}
+              className={lit ? 'active' : ''}
+              transform={`translate(${cx},${cy})`}
+            >
+              {!fixed && i === 0 && <title>Change input</title>}
               {lit && !active.length && (
                 <circle className="halo" fill="none" stroke={color} strokeWidth="2" />
               )}
@@ -156,15 +172,6 @@ export default function Diagram({ slide, focus, time }) {
         })}
       </svg>
       <div className="diagram-foot">
-        {!fixed && (
-          <button
-            onClick={() => setX((x % 3) + 1)}
-            aria-label={'Change input, currently ' + x}
-            title="Try the next input"
-          >
-            x = {x} <span>↻</span>
-          </button>
-        )}
         <span>{caption}</span>
       </div>
     </div>

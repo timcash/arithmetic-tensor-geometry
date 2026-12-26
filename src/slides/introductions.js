@@ -1,6 +1,8 @@
 export const introductions = {
   mappings:
     'Follow a pair of directions from the plane to a curved grid and onto a sphere. Which maps preserve the angle between them?',
+  bridges:
+    'A shape can become an equation. An area can become a curve. Follow the rule between the two and see what it preserves.',
   categories:
     'What do functions, paths and matrices have in common? Each can be joined end to end. Category theory studies the rules that make this work.',
   count: 'Count objects, compare groups and give the empty group a name.',

@@ -6,26 +6,37 @@ import {
   Map as MapIcon,
   Minus,
   Plus,
-  Repeat2,
+  Pause,
   Play,
   MessageSquarePlus,
 } from 'lucide-react'
 import { slides, byId, areas } from './groups'
 import { bookmarks } from './legacy'
 import { atTime, wrap, boundary, STEP_MS, SLIDE_MS } from './tour'
-import { layout, home, stageFor, center, nearest } from './curriculum'
+import { layout, home, stageFor, center, nearest, rememberMap, recallMap } from './curriculum'
 import { attachMap } from './mapNavigation'
 import Scene from './Scene'
 import Explanation from './Explanation'
 import { NetworkMap, Connections } from './Map'
 import { useVotes } from './votes'
 import Diagram from './Diagram.jsx'
+import { Locator, Mapping } from './Orientation.jsx'
+import Bridge from './Bridge.jsx'
 import Lens from './Lens.jsx'
 import { path } from './conformal'
 import { clusterLayout } from './clusters'
 import './deck.css'
 import './atlas.css'
+import './presentation.css'
 const guides = new Map([
+  [
+    'bridges',
+    {
+      slug: 'transformations',
+      label: 'Transformations',
+      route: areas.get('bridges').members.map((s) => s.index),
+    },
+  ],
   [
     'mappings',
     { slug: 'conformal', label: 'Conformal maps', route: path.map((id) => byId.get(id).index) },
@@ -86,10 +97,12 @@ export default function Deck() {
     [dimensions, mode],
   )
   const [view, setView] = useState(() => readHash(graph))
+  const origin = useRef(null)
+  const [paused, pause] = useState(false)
   const [speed, rate] = useState(1)
   const [beat, setBeat] = useState({ focus: 0, result: false })
   const root = useRef(),
-    time = useRef({ progress: 0, blend: 1, labels: 1 }),
+    time = useRef({ progress: 0, blend: 1 }),
     clock = useRef(0)
   const current = useRef(view),
     actions = useRef({})
@@ -99,7 +112,16 @@ export default function Deck() {
   const route = lessonGuide?.route
   const chapter = route?.indexOf(index)
   const { voted, requestExamples, notice, busy, available } = useVotes(slide)
+  function back() {
+    clock.current = 0
+    update(origin.current ? recallMap(graph, origin.current) : locate(graph, index, 1))
+  }
   function update(next) {
+    const before = current.current
+    if (before.level <= 3 && next.level > 3) origin.current = rememberMap(graph, before)
+    if (before.level === 4 && next.level === 5 && !origin.current)
+      origin.current = rememberMap(graph, locate(graph, before.index, 3))
+    if (next.level < 5 || before.index !== next.index) pause(false)
     current.current = next
     setView(next)
   }
@@ -123,6 +145,7 @@ export default function Deck() {
   function change(pose, p, smooth) {
     const before = current.current,
       l = stageFor(pose.scale)
+    if (before.level === 5 && l === 5) return
     const anchor = before.level >= 4 ? graph.nodes[before.index] : nearest(graph, pose, p)
     if (pose.scale === 1 && before.pose.scale > 1) pose = home
     if (l !== before.level) {
@@ -145,14 +168,13 @@ export default function Deck() {
     else open(index + step, 5, auto)
   }
   const toggle = () => {
-    if (level === 5 && !auto) clock.current %= SLIDE_MS
     update({ ...current.current, guide: false, auto: !current.current.auto })
   }
   actions.current = {
     change,
     open,
     skip,
-    toggle,
+    back,
     zoom,
     vote: () => {
       if (level === 5 && available) requestExamples(voted)
@@ -166,14 +188,17 @@ export default function Deck() {
       if (location.hash === '#/explore') setMode('rings')
       rate(1)
       clock.current = 0
+      origin.current = null
+      pause(false)
       update(readHash(graph))
     }
     const onKey = (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('textarea,[contenteditable]')) return
+      if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,textarea,[contenteditable]'))
+        return
       const a = actions.current,
         v = current.current
       const handlers = {
-        m: () => a.zoom(v.level === 1 ? 5 : 1),
+        m: () => (v.level === 5 ? a.back() : a.zoom(v.level === 1 ? 5 : 1)),
         escape: () => a.zoom(v.level === 1 ? 5 : v.level - 1),
         '+': () => a.zoom(v.level + 1),
         '=': () => a.zoom(v.level + 1),
@@ -226,7 +251,7 @@ export default function Deck() {
       prev = performance.now()
     }
     function tick(now) {
-      if (!document.hidden) clock.current += Math.max(0, now - prev) * speed
+      if (!document.hidden && !paused) clock.current += Math.max(0, now - prev) * speed
       prev = now
       const t = clock.current
       if (auto) {
@@ -256,7 +281,7 @@ export default function Deck() {
           ? state.progress
           : (index + (level === 5 ? state.progress : 0)) / slides.length
       fill.style.transform = 'scaleX(' + f + ')'
-      if (level === 5 || auto) raf = requestAnimationFrame(tick)
+      if (!paused && (level === 5 || auto)) raf = requestAnimationFrame(tick)
     }
     tick(prev)
     document.addEventListener('visibilitychange', visibility)
@@ -264,10 +289,10 @@ export default function Deck() {
       cancelAnimationFrame(raf)
       document.removeEventListener('visibilitychange', visibility)
     }
-  }, [index, level, auto, speed, guide])
+  }, [index, level, auto, speed, guide, paused])
   const full = level === 5,
     looping = full && !auto
-  const showMap = () => (level === 1 ? open(index, 1) : zoom(1))
+  const showMap = () => open(index, 1)
   return (
     <main ref={root} className={'deck zoom-' + level}>
       <NetworkMap
@@ -293,10 +318,20 @@ export default function Deck() {
             ))}
           </div>
           <section className="learn-links" aria-label="Guides">
+            <select aria-label="Play a guide" value="" onChange={(e) => startGuide(e.target.value)}>
+              <option disabled value="">
+                Play a guide
+              </option>
+              {[...guides].map(([key, g]) => (
+                <option key={key} value={key}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
             {[...guides].map(([key, g]) => (
               <button
                 key={key}
-                className={'learn' + (key === 'categories' ? ' primary' : '')}
+                className={'learn' + (key === 'bridges' ? ' primary' : '')}
                 onClick={() => startGuide(key)}
               >
                 <Play size={12} fill="currentColor" />
@@ -307,87 +342,77 @@ export default function Deck() {
         </div>
       )}
       {full && (
-        <div className={'stage' + (lessonGuide ? ' lab' : '')}>
-          {lessonGuide ? (
-            <>
-              <div role="navigation" className="guide" aria-label={areas.get(slide.area).title}>
-                <button aria-label="Previous concept" onClick={() => teach(chapter - 1)}>
-                  <ChevronLeft size={17} />
-                </button>
-                <button
-                  title={guide ? 'Explore this neighborhood' : 'Start guided path'}
-                  onClick={() => (guide ? open(index, 2) : teach(chapter))}
-                >
-                  {guide ? areas.get(slide.area).title : 'Play ' + lessonGuide.label}{' '}
-                  <span>
-                    {chapter + 1} / {route.length}
-                  </span>
-                </button>
-                <button aria-label="Next concept" onClick={() => teach(chapter + 1)}>
-                  <ChevronRight size={17} />
-                </button>
-              </div>
-              {slide.id === 'sphere-lift' && (
-                <button
-                  className="to-globe"
-                  onClick={() => {
-                    setMode('globe')
-                    open(index, 1)
-                  }}
-                >
-                  See the map on a sphere <ChevronRight size={14} />
-                </button>
-              )}
-              {slide.scene === 'diagram' ? (
-                <Diagram slide={slide} focus={beat.focus} time={time} />
-              ) : (
-                <Lens slide={slide} focus={beat.focus} time={time} />
-              )}
-            </>
-          ) : (
-            <Scene slide={slide} focus={beat.focus} time={time} playing />
-          )}
-          <Explanation key={slide.id} slide={slide} focus={beat.focus} result={beat.result} />
-        </div>
+        <>
+          <div className={'stage presentation ' + (paused ? 'held' : '')}>
+            {slide.scene === 'bridge' ? (
+              <Bridge slide={slide} time={time} />
+            ) : slide.scene === 'diagram' ? (
+              <Diagram slide={slide} focus={beat.focus} time={time} />
+            ) : slide.scene === 'lens' ? (
+              <Lens slide={slide} focus={beat.focus} time={time} />
+            ) : (
+              <Scene slide={slide} focus={beat.focus} time={time} />
+            )}
+            <Explanation key={slide.id} slide={slide} focus={beat.focus} result={beat.result} />
+            <Mapping slide={slide} speed={speed} />
+          </div>
+          <Locator graph={graph} slide={slide} origin={origin.current} back={back} />
+        </>
       )}
-      {level >= 4 && <Connections slide={slide} full={full} open={open} zoomOut={() => zoom(4)} />}
-      <div className="deck-bottom">
-        <button
-          className="map-toggle"
-          title="Curriculum map (M)"
-          aria-label="Curriculum map"
-          onClick={showMap}
-        >
-          <MapIcon size={18} />
-        </button>
-        <div className="map-controls" role="group" aria-label="Zoom level">
-          <button aria-label="Zoom out" disabled={level === 1} onClick={() => zoom(level - 1)}>
-            <Minus size={15} />
-          </button>
-          {names.map((name, i) => (
-            <button
-              className="zoom-stop"
-              key={name}
-              aria-label={name}
-              title={name}
-              aria-pressed={level === i + 1}
-              onClick={() => zoom(i + 1)}
-            >
-              <i />
+      {level === 4 && <Connections slide={slide} open={open} />}
+      <div className={'deck-bottom' + (full ? ' slide-controls' : '')}>
+        {full ? (
+          <div className="transport">
+            <button aria-label="Previous slide" onClick={() => skip(-1)}>
+              <ChevronLeft size={19} />
             </button>
-          ))}
-          <button aria-label="Zoom in" disabled={full} onClick={() => zoom(level + 1)}>
-            <Plus size={15} />
-          </button>
-        </div>
-        <button
-          className="play"
-          onClick={toggle}
-          title={auto ? 'Stay here' : 'Play full tour'}
-          aria-label={auto ? 'Stop tour' : 'Play full tour'}
-        >
-          {auto ? <Repeat2 size={17} /> : <Play size={16} />}
-        </button>
+            <button aria-label={paused ? 'Resume' : 'Pause'} onClick={() => pause(!paused)}>
+              {paused ? <Play size={16} fill="currentColor" /> : <Pause size={15} fill="currentColor" />}
+            </button>
+            <button aria-label="Next slide" onClick={() => skip(1)}>
+              <ChevronRight size={19} />
+            </button>
+          </div>
+        ) : (
+          <>
+            <button
+              className="map-toggle"
+              title="Curriculum map (M)"
+              aria-label="Curriculum map"
+              onClick={showMap}
+            >
+              <MapIcon size={18} />
+            </button>
+            <div className="map-controls" role="group" aria-label="Zoom level">
+              <button aria-label="Zoom out" disabled={level === 1} onClick={() => zoom(level - 1)}>
+                <Minus size={15} />
+              </button>
+              {names.map((name, i) => (
+                <button
+                  className="zoom-stop"
+                  key={name}
+                  aria-label={name}
+                  title={name}
+                  aria-pressed={level === i + 1}
+                  onClick={() => zoom(i + 1)}
+                >
+                  <i />
+                </button>
+              ))}
+              <button aria-label="Zoom in" disabled={full} onClick={() => zoom(level + 1)}>
+                <Plus size={15} />
+              </button>
+            </div>
+            <button
+              className="play"
+              onClick={toggle}
+              title={auto ? 'Stay here' : 'Play full tour'}
+              aria-label={auto ? 'Stop tour' : 'Play full tour'}
+            >
+              {auto ? <Pause size={17} /> : <Play size={16} />}
+            </button>
+          </>
+        )}
         <div className="timeline">
           <div className="track">
             <div className="elapsed" />
@@ -409,12 +434,20 @@ export default function Deck() {
               value={guide ? chapter + 1 : looping ? beat.focus + 1 : index + 1}
               onChange={(e) => {
                 if (guide) teach(Number(e.target.value) - 1)
-                else if (looping) clock.current = (Number(e.target.value) - 1) * STEP_MS
-                else open(Number(e.target.value) - 1, 5, auto)
+                else if (looping) {
+                  clock.current = (Number(e.target.value) - 1) * STEP_MS
+                  pause(false)
+                } else open(Number(e.target.value) - 1, 5, auto)
               }}
             />
           </div>
-          <span>{guide || looping ? beat.focus + 1 + ' / 3' : index + 1 + ' / ' + slides.length}</span>
+          <span>
+            {guide
+              ? chapter + 1 + ' / ' + route.length
+              : looping
+                ? beat.focus + 1 + ' / 3'
+                : index + 1 + ' / ' + slides.length}
+          </span>
         </div>
         {full && (
           <>

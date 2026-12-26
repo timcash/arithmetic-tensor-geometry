@@ -57,7 +57,7 @@ export function attachMap(el, current, change) {
   })
   on('pointerdown', (e) => {
     if (!points.size) dragged = false
-    if (e.button !== 0 || e.target.closest('.deck-bottom,.all-neighbors')) return
+    if (e.button !== 0 || e.target.closest('.deck-bottom,.all-neighbors,select,[role=button]')) return
     if (current().level === 5 && e.pointerType === 'mouse') return
     if (!points.size) {
       dragged = false

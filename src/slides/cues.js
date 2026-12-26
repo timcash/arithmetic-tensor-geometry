@@ -149,6 +149,7 @@ export function cue(slide, focus, color) {
   const template = step?.equation ?? '[0]\\quad[1]\\quad[2]'
   const math = template.replace(/\[([012])(?::([^\]]+))?\]/g, (_, n, tex) => {
     const term = tex ?? slide.tags[n][0]
+    if (Array.isArray(color)) return '\\textcolor{' + color[n] + '}{' + term + '}'
     return +n === focus ? '\\textcolor{' + color + '}{' + term + '}' : '{' + term + '}'
   })
   return { math, caption: step?.captions[focus] ?? slide.caption }

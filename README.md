@@ -16,21 +16,27 @@ Press Ctrl+C in the terminal to stop the development server. Run `npm run dev` t
 
 Run `npm test` to check section coverage, formulas, scene anchors and SQLite persistence. Run `npm run build` and then `npm run preview` for a local production preview with the same database. A static copy of `dist/` alone cannot save local example requests.
 
+## Transformations
+
+[Play six transformations](https://timcash.github.io/arithmetic-tensor-geometry/#/transformations). Drag in a drawing to change the example. Explore a circle as an equation, the effect of a shear on a cube, a tensor slice as a matrix and the relationship between probability density, cumulative area and slope. Open [probability to calculus](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/accumulation) to loop that lesson by itself.
+
+At the closest zoom every slide shows an input on the left and an output on the right. The arrow names the operation. It can also describe a test, a measurement or a change in representation. The rules in `src/slides/flows.js` are separate from the prerequisite links between lessons.
+
 ## Category theory
 
 [Play the twelve lessons](https://timcash.github.io/arithmetic-tensor-geometry/#/category-theory) or select Category theory at the center of the cluster or sphere view. The center represents a common language for composition. Prerequisites still run from basic concepts to advanced ones in the subway layout.
 
-Follow the moving dots through functions, paths, comparisons and matrices. Change the input with the x button. In the [commuting square](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/commuting-square), check that adding one then doubling gives the same result as doubling then adding two. The last two lessons use ordered pairs to introduce functors and natural transformations.
+Follow the moving dots through functions, paths, comparisons and matrices. Select the first object to change its input where available. In the [commuting square](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/commuting-square), check that adding one then doubling gives the same result as doubling then adding two. The last two lessons use ordered pairs to introduce functors and natural transformations.
 
 ## Conformal geometry
 
 The home page starts a nine-concept guide. Drag P on the original grid and watch the corresponding point on the curved grid. Read the angle between the tangents. The dashed circles show the same test wheel before and after the local linear transformation. Compare the [unequal stretch](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/stretch-test) and the [exception at zero](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/critical-zero). The last scene lifts a plane onto a unit sphere.
 
-The guide starts with the target idea, then visits its prerequisites and examples. Use the top arrows or Space and the arrow keys to navigate. The loop button keeps one lesson playing. Use the map button to leave the guide.
+The guide starts with the target idea, then visits its prerequisites and examples. Use the bottom arrows or Space and the arrow keys to navigate. Use the minimap to leave the guide.
 
 ## The concept graph
 
-[Explore the map](https://timcash.github.io/arithmetic-tensor-geometry/#/explore) to browse without autoplay. The 236 concepts include 82 foundations, 133 book concepts, nine lessons in conformal geometry and twelve in category theory. The 28 neighborhoods share 589 directed links. Counting is the starting point. The full tour follows a topological order, so each prerequisite comes before the concepts that use it.
+[Explore the map](https://timcash.github.io/arithmetic-tensor-geometry/#/explore) to browse without autoplay. The 242 concepts include 82 foundations, 133 book concepts, nine lessons in conformal geometry, twelve in category theory and six transformations. The 29 neighborhoods share 607 directed links. Counting is the starting point. The full tour follows a topological order, so each prerequisite comes before the concepts that use it.
 
 Choose Clusters for six families on two rings. A seeded force simulation arranges each neighborhood once. Curves share control points at common neighborhoods and families, then separate as you zoom in. Blue paths lead into the focused concept and teal paths lead out. The [sphere](https://timcash.github.io/arithmetic-tensor-geometry/#/globe) projects the same clusters onto the visible southern cap using inverse stereographic projection. The flat screen view foreshortens angles near the rim. The [subway](https://timcash.github.io/arithmetic-tensor-geometry/#/subway) keeps prerequisite order from left to right on wide screens.
 
@@ -38,11 +44,11 @@ Choose Clusters for six families on two rings. A seeded force simulation arrange
 2. Choose a neighborhood to see its introduction and the names of major stops.
 3. Zoom closer for individual concepts. Hover over a stop to trace its direct connections. Select it to open the lesson.
 4. [All connections](https://timcash.github.io/arithmetic-tensor-geometry/#/links/i-a-graph-cut) shows every input and output. Select a neighbor to follow it, or a symbol definition to study its source. Long lists scroll independently.
-5. [The animated lesson](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/i-a-graph-cut) loops a single concept at 1×. Each of its three explanations lasts seven seconds. Select a prerequisite on the left or a subsequent concept on the right. The + more button returns to the complete lists.
+5. [The animated lesson](https://timcash.github.io/arithmetic-tensor-geometry/#/slides/i-a-graph-cut) loops a single concept at 1×. Each of its three explanations lasts seven seconds. The top-right minimap marks your location. Select it or press M to return to the map view you came from. Press Escape for prerequisites, outputs and notation.
 
 Drag to pan, scroll or pinch to zoom, and use Shift+wheel to pan horizontally. The five dots in the toolbar select a zoom level. Press + or − to move one level, M or 0 for the map, and Escape to step back. Drag the 3D model to rotate it. Double-click the model to reset it.
 
-Space or → advances and ← goes back. Select play to continue the full tour. The timeline shows the three steps when looping and the whole curriculum during the tour. The clock pauses in a hidden tab. Old module bookmarks resolve to their named concept or the first concept on the former route.
+Space or → advances and ← goes back. Start the full tour with Play on the map. Use the slide controls to pause, resume or change speed. The timeline shows the three steps when looping and the whole curriculum during the tour. The clock pauses in a hidden tab. Old module bookmarks resolve to their named concept or the first concept on the former route.
 
 ## Requests for more examples
 

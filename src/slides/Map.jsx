@@ -221,9 +221,9 @@ function Network({ graph, view, open, zoomArea, startGuide }) {
         <header className="map-heading" key={area.key}>
           <h1>{area.title}</h1>
           <p>{area.description}</p>
-          {area.key === 'categories' && (
-            <button className="start-category" onClick={() => startGuide('categories')}>
-              Play category theory <ArrowRight size={15} />
+          {['categories', 'bridges', 'mappings'].includes(area.key) && (
+            <button className="start-category" onClick={() => startGuide(area.key)}>
+              Play {area.title.toLowerCase()} <ArrowRight size={15} />
             </button>
           )}
         </header>
@@ -233,75 +233,59 @@ function Network({ graph, view, open, zoomArea, startGuide }) {
 }
 
 export const NetworkMap = memo(Network)
-export function Connections({ slide, full, open, zoomOut }) {
+export function Connections({ slide, open }) {
   const lists = related(slide.id)
   return (
     <>
-      {!full && (
-        <section className="focus-card" key={slide.id}>
-          <button className="open-slide" onClick={() => open(slide.index)} title="Open animated lesson">
-            <small>{areas.get(slide.area).title}</small>
-            <h1>{slide.title}</h1>
-            <Equation slide={slide} focus={0} />
-            <p>{slide.captions?.[0] ?? slide.caption}</p>
-          </button>
-          <div className="symbols all-neighbors">
-            {slide.tags.map(([tex, meaning], i) => (
-              <div className="reading" key={i}>
-                <span dangerouslySetInnerHTML={{ __html: katex.renderToString(tex) }} />
-                {meaning}
-              </div>
+      <section className="focus-card" key={slide.id}>
+        <button className="open-slide" onClick={() => open(slide.index)} title="Open animated lesson">
+          <small>{areas.get(slide.area).title}</small>
+          <h1>{slide.title}</h1>
+          <Equation slide={slide} focus={0} />
+          <p>{slide.captions?.[0] ?? slide.caption}</p>
+        </button>
+        <div className="symbols all-neighbors">
+          {slide.tags.map(([tex, meaning], i) => (
+            <div className="reading" key={i}>
+              <span dangerouslySetInnerHTML={{ __html: katex.renderToString(tex) }} />
+              {meaning}
+            </div>
+          ))}
+          {notation(slide)
+            .sort((a, b) => byId.get(b.id).index - byId.get(a.id).index)
+            .map(({ id, text }) => (
+              <button key={text} onClick={() => open(byId.get(id).index)} title={byId.get(id).title}>
+                {text}
+              </button>
             ))}
-            {notation(slide)
-              .sort((a, b) => byId.get(b.id).index - byId.get(a.id).index)
-              .map(({ id, text }) => (
-                <button key={text} onClick={() => open(byId.get(id).index)} title={byId.get(id).title}>
-                  {text}
-                </button>
-              ))}
-          </div>
-        </section>
-      )}
+        </div>
+      </section>
       {lists.map((list, side) => {
-        const count = full
-          ? innerWidth < 700 || innerHeight < 611
-            ? 1
-            : ['lens', 'diagram'].includes(slide.scene)
-              ? 2
-              : 3
-          : list.length
         const Arrow = side ? ArrowRight : ArrowLeft
         return (
           <div
             role="navigation"
             key={side + slide.id}
             aria-label={side ? 'Outputs' : 'Inputs'}
-            className={
-              'neighbors ' + (side ? 'outputs' : 'inputs') + (full ? ' brief' : ' all-neighbors')
-            }
+            className={'neighbors ' + (side ? 'outputs' : 'inputs') + ' all-neighbors'}
           >
             <h2>
               <Arrow size={14} />
               {side ? 'Leads to' : 'Builds on'}
-              {!full && ' · ' + list.length}
+              {' · ' + list.length}
             </h2>
             {!list.length && <small>{side ? 'End of this path' : 'Starting point'}</small>}
-            {list.slice(0, count).map((s) => (
+            {list.map((s) => (
               <button
                 key={s.id}
                 className="stop-link"
-                onClick={() => open(s.index, full ? 5 : 4)}
+                onClick={() => open(s.index, 4)}
                 title={s.captions?.[0] ?? s.caption}
               >
                 <i />
                 {s.title}
               </button>
             ))}
-            {list.length > count && (
-              <button className="more" onClick={zoomOut}>
-                +{list.length - count} more
-              </button>
-            )}
           </div>
         )
       })}

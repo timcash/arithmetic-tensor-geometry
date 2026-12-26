@@ -4,6 +4,7 @@ import { substitution } from './examples.js'
 // Symbols in the equation, its three callouts and the worked substitution
 // all use the same dictionary. The target is the lesson that teaches the mark.
 const vocabulary = `
+int|accumulation|∫ sums the contributions over an interval, with the endpoints below and above
 id|identity-arrow|The identity arrow leaves things unchanged
 angle|turns|∠ measures the turn between two directions
 circ|turns|° measures degrees, with 360 in a full turn
@@ -77,7 +78,9 @@ for (const row of vocabulary.trim().split('\n')) {
 }
 const format = new Set(['textcolor', 'quad', 'rm', 'colon'])
 export function notation(s) {
-  const tex = [cue(s, 0, 'blue').math, ...s.tags.map((t) => t[0]), substitution(s.id, 'blue')].join(' ')
+  const tex = [cue(s, 0, 'blue').math, ...s.tags.map((t) => t[0]), substitution(s.id, 'blue')]
+    .join(' ')
+    .replaceAll('\\int_0^x', '\\int')
   const result = new Map()
   if (/[^a-zA-Z0-9{}=<>+\\\s,().:;'*#_\[\]\/^\-]/.test(tex)) throw Error('Unregistered mark in ' + s.id)
   for (const hit of tex.matchAll(/\\operatorname\{(\w+)\}|\\([A-Za-z]+)|[=<>+\-/#_^:.,(*'\[]|\\(\{)/g)) {
@@ -85,6 +88,8 @@ export function notation(s) {
     if (format.has(name)) continue
     let entry = dictionary.get(name)
     if (!entry) throw Error('Define ' + name + ' before using it in ' + s.id)
+    if (s.id === 'density-slope' && name === "'")
+      entry = { id: 'density-slope', text: 'A prime on F means its derivative, the local slope' }
     if (s.area === 'categories') {
       if (name === 'circ') entry = { id: 'arrow-composition', text: 'Read g ∘ f as f followed by g' }
       if (name === 'xrightarrow')
