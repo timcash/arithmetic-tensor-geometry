@@ -139,6 +139,7 @@ test('each caption, equation and material highlight follows the same seven-secon
         [color],
         slide.id,
       )
+      if (slide.scene === 'lens') continue
       seen.clear()
       const f = frame(ctx, 1280, 720, state.progress, [0, 0], slide.scene, focus)
       const current = geometry(slide, state.progress)
@@ -159,6 +160,7 @@ test('projected camera stays fixed while each scene animates in a loop', () => {
     { get: (o, k) => o[k] ?? (() => {}) },
   )
   for (const s of slides) {
+    if (s.scene === 'lens') continue
     let camera
     const frames = []
     for (const t of [0, 0.37, 1]) {

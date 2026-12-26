@@ -1,4 +1,5 @@
 export const introductions = {
+  mappings: 'Follow a pair of directions from the plane to a curved grid and onto a sphere. Which maps preserve the angle between them?',
   count: 'Count objects, compare groups and give the empty group a name.',
   ops: 'Combine groups, take them apart and measure equal shares.',
   sets: 'Collect objects, compare collections and see what follows from a claim.',

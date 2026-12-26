@@ -41,6 +41,7 @@ export function layout(width, height) {
     [1, 7],
     [2, 6],
     [3, 7],
+    [0, 3],
   ]
   for (const [i, area] of neighborhoods.entries()) {
     const [a, b] = portrait ? mobile[i] : [area.x, area.y]

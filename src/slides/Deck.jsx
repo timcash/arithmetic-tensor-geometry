@@ -1,5 +1,15 @@
 import { useState, useRef, useMemo, useEffect, useLayoutEffect } from 'react'
-import { Check, Map as MapIcon, Minus, Plus, Repeat2, Play, MessageSquarePlus } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  Map as MapIcon,
+  Minus,
+  Plus,
+  Repeat2,
+  Play,
+  MessageSquarePlus,
+} from 'lucide-react'
 import { slides, byId, areas } from './groups'
 import { bookmarks } from './legacy'
 import { atTime, wrap, boundary, STEP_MS, SLIDE_MS } from './tour'
@@ -9,7 +19,16 @@ import Scene from './Scene'
 import Explanation from './Explanation'
 import { NetworkMap, Connections } from './Map'
 import { useVotes } from './votes'
+import Lens from './Lens.jsx'
+import { path } from './conformal'
+import { clusterLayout } from './clusters'
 import './deck.css'
+import './atlas.css'
+const route = path.map((id) => byId.get(id).index)
+const guided = (graph, i = 0, smooth = true) => ({
+  ...locate(graph, route[(i + route.length) % route.length], 5, true, smooth),
+  guide: true,
+})
 
 const rates = [1, 1.5, 2, 0.5]
 const names = ['All neighborhoods', 'Neighborhood', 'Concepts', 'All connections', 'Lesson']
@@ -21,27 +40,31 @@ function locate(graph, index, level, auto = false, smooth = true) {
 }
 function readHash(graph) {
   const [, type, id, lesson] = location.hash.split('/')
+  if (type === 'globe' || type === 'explore')
+    return locate(graph, byId.get(type === 'globe' ? 'sphere-lift' : 'conformal').index, 1, false, false)
+  if (!type || type === 'conformal') return guided(graph, Math.max(0, path.indexOf(id)), false)
   const area = areas.get(id)
   const s =
     ['modules', 'links', 'concepts', 'slides'].includes(type) &&
     byId.get(type === 'modules' ? lesson || bookmarks[id] : id)
   if (s) return locate(graph, s.index, type === 'links' ? 4 : type === 'concepts' ? 3 : 5, false, false)
-  return locate(
-    graph,
-    area?.start ?? 0,
-    type === 'areas' && area ? 2 : 1,
-    !type || type === 'tour',
-    false,
-  )
+  return locate(graph, area?.start ?? 0, type === 'areas' && area ? 2 : 1, type === 'tour', false)
 }
-function url({ level, index, auto }) {
+function url({ level, index, auto, guide }) {
+  if (guide) return index === route[0] ? 'conformal' : 'conformal/' + slides[index].id
   const s = slides[index]
   if (auto) return level === 5 ? 'slides/' + s.id : 'map/' + s.area
   return ['', 'explore', 'areas/' + s.area, 'concepts/' + s.id, 'links/' + s.id, 'slides/' + s.id][level]
 }
 export default function Deck() {
   const [dimensions, resize] = useState(size)
-  const graph = useMemo(() => layout(...dimensions), [dimensions])
+  const [mode, setMode] = useState(() =>
+    location.hash === '#/globe' ? 'globe' : location.hash === '#/subway' ? 'transit' : 'rings',
+  )
+  const graph = useMemo(
+    () => (mode === 'transit' ? layout(...dimensions) : clusterLayout(...dimensions, mode === 'globe')),
+    [dimensions, mode],
+  )
   const [view, setView] = useState(() => readHash(graph))
   const [speed, rate] = useState(1)
   const [beat, setBeat] = useState({ focus: 0, result: false })
@@ -50,7 +73,8 @@ export default function Deck() {
     clock = useRef(0)
   const current = useRef(view),
     actions = useRef({})
-  const { level, index, auto } = view
+  const { level, index, auto, guide } = view
+  const chapter = route.indexOf(index)
   const slide = slides[index]
   const { voted, requestExamples, notice, busy, available } = useVotes(slide)
   function update(next) {
@@ -61,6 +85,10 @@ export default function Deck() {
     if (!play && l === 5) rate(1)
     clock.current = 0
     update(locate(graph, wrap(i), l, play))
+  }
+  function teach(i = 0) {
+    clock.current = 0
+    update(guided(graph, i))
   }
   function zoom(l) {
     if (l >= 1 && l <= 5) open(index, l)
@@ -85,12 +113,13 @@ export default function Deck() {
     update({ index: anchor.index, level: l, pose, auto: false, smooth })
   }
   function skip(step) {
-    if (level < 5 && step > 0) open(index, 5, auto)
+    if (guide) teach(chapter + step)
+    else if (level < 5 && step > 0) open(index, 5, auto)
     else open(index + step, 5, auto)
   }
   const toggle = () => {
     if (level === 5 && !auto) clock.current %= SLIDE_MS
-    update({ ...current.current, auto: !current.current.auto })
+    update({ ...current.current, guide: false, auto: !current.current.auto })
   }
   actions.current = {
     change,
@@ -105,6 +134,9 @@ export default function Deck() {
   useLayoutEffect(() => {
     const onResize = () => resize(size())
     const onHash = () => {
+      if (location.hash === '#/globe') setMode('globe')
+      if (location.hash === '#/subway') setMode('transit')
+      if (location.hash === '#/explore') setMode('rings')
       rate(1)
       clock.current = 0
       update(readHash(graph))
@@ -140,7 +172,7 @@ export default function Deck() {
     window.addEventListener('hashchange', onHash)
     window.addEventListener('keydown', onKey)
     const v = current.current
-    update(locate(graph, v.index, v.level, v.auto, false))
+    update({ ...locate(graph, v.index, v.level, v.auto, false), guide: v.guide })
     return () => {
       dispose()
       window.removeEventListener('resize', onResize)
@@ -149,13 +181,15 @@ export default function Deck() {
     }
   }, [graph])
   useEffect(() => {
-    const hash = '#/' + url(view)
+    const hash =
+      '#/' +
+      (level === 1 && !auto && mode !== 'rings' ? (mode === 'globe' ? 'globe' : 'subway') : url(view))
     if (location.hash !== hash) history.replaceState(null, '', hash)
     sessionStorage.setItem('atg-slide', slide.id)
     document.title =
       (level === 1 ? 'Curriculum map' : level === 2 ? areas.get(slide.area).title : slide.title) +
       ' · Arithmetic Tensor Geometry'
-  }, [index, level, auto])
+  }, [index, level, auto, guide, mode])
   useLayoutEffect(() => {
     const fill = root.current.querySelector('.elapsed')
     let raf,
@@ -174,7 +208,8 @@ export default function Deck() {
           return
         }
         if (level === 5 && t >= SLIDE_MS) {
-          actions.current.open(index + 1, boundary(index) ? 1 : 5, true)
+          if (guide) actions.current.skip(1)
+          else actions.current.open(index + 1, boundary(index) ? 1 : 5, true)
           return
         }
       }
@@ -188,8 +223,9 @@ export default function Deck() {
           setBeat(state)
         }
       }
-      const f =
-        level === 5 && !auto
+      const f = guide
+        ? (chapter + state.progress) / route.length
+        : level === 5 && !auto
           ? state.progress
           : (index + (level === 5 ? state.progress : 0)) / slides.length
       fill.style.transform = 'scaleX(' + f + ')'
@@ -201,16 +237,77 @@ export default function Deck() {
       cancelAnimationFrame(raf)
       document.removeEventListener('visibilitychange', visibility)
     }
-  }, [index, level, auto, speed])
+  }, [index, level, auto, speed, guide])
   const full = level === 5,
     looping = full && !auto
   const showMap = () => (level === 1 ? open(index, 1) : zoom(1))
   return (
     <main ref={root} className={'deck zoom-' + level}>
       <NetworkMap graph={graph} view={view} open={open} zoomArea={(a, l) => open(a.start, l)} />
+      {level === 1 && (
+        <div className="atlas-actions">
+          <div>
+            {['rings', 'globe', 'transit'].map((m) => (
+              <button
+                key={m}
+                aria-pressed={mode === m}
+                onClick={() => {
+                  setMode(m)
+                }}
+              >
+                {m === 'rings' ? 'Clusters' : m === 'globe' ? 'Sphere' : 'Subway'}
+              </button>
+            ))}
+          </div>
+          <button
+            className="learn"
+            onClick={() => {
+              rate(1)
+              teach()
+            }}
+          >
+            <Play size={13} fill="currentColor" />
+            Conformal maps
+          </button>
+        </div>
+      )}
       {full && (
-        <div className="stage">
-          <Scene slide={slide} focus={beat.focus} time={time} playing />
+        <div className={'stage' + (slide.scene === 'lens' ? ' lab' : '')}>
+          {slide.scene === 'lens' ? (
+            <>
+              <div role="navigation" className="guide" aria-label="Conformal geometry">
+                <button aria-label="Previous concept" onClick={() => teach(chapter - 1)}>
+                  <ChevronLeft size={17} />
+                </button>
+                <button
+                  title={guide ? 'Explore this neighborhood' : 'Start guided path'}
+                  onClick={() => (guide ? open(index, 2) : teach(chapter))}
+                >
+                  {guide ? 'Conformal geometry' : 'Play conformal guide'}{' '}
+                  <span>
+                    {chapter + 1} / {route.length}
+                  </span>
+                </button>
+                <button aria-label="Next concept" onClick={() => teach(chapter + 1)}>
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+              {slide.id === 'sphere-lift' && (
+                <button
+                  className="to-globe"
+                  onClick={() => {
+                    setMode('globe')
+                    open(index, 1)
+                  }}
+                >
+                  See the map on a sphere <ChevronRight size={14} />
+                </button>
+              )}
+              <Lens slide={slide} focus={beat.focus} time={time} />
+            </>
+          ) : (
+            <Scene slide={slide} focus={beat.focus} time={time} playing />
+          )}
           <Explanation key={slide.id} slide={slide} focus={beat.focus} result={beat.result} />
         </div>
       )}
@@ -255,25 +352,28 @@ export default function Deck() {
         <div className="timeline">
           <div className="track">
             <div className="elapsed" />
-            {(looping
-              ? [1 / 3, 2 / 3]
-              : [...areas.values()].slice(1).map((a) => a.start / slides.length)
+            {(guide
+              ? route.slice(1).map((_, i) => (i + 1) / route.length)
+              : looping
+                ? [1 / 3, 2 / 3]
+                : [...areas.values()].slice(1).map((a) => a.start / slides.length)
             ).map((p) => (
               <i key={p} style={{ left: p * 100 + '%' }} />
             ))}
             <input
               type="range"
-              aria-label={looping ? 'Lesson step' : 'Tour timeline'}
+              aria-label={guide ? 'Conformal path' : looping ? 'Lesson step' : 'Tour timeline'}
               min="1"
-              max={looping ? 3 : slides.length}
-              value={looping ? beat.focus + 1 : index + 1}
+              max={guide ? route.length : looping ? 3 : slides.length}
+              value={guide ? chapter + 1 : looping ? beat.focus + 1 : index + 1}
               onChange={(e) => {
-                if (looping) clock.current = (Number(e.target.value) - 1) * STEP_MS
+                if (guide) teach(Number(e.target.value) - 1)
+                else if (looping) clock.current = (Number(e.target.value) - 1) * STEP_MS
                 else open(Number(e.target.value) - 1, 5, auto)
               }}
             />
           </div>
-          <span>{looping ? beat.focus + 1 + ' / 3' : index + 1 + ' / ' + slides.length}</span>
+          <span>{guide || looping ? beat.focus + 1 + ' / 3' : index + 1 + ' / ' + slides.length}</span>
         </div>
         {full && (
           <>

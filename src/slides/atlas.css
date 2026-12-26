@@ -1,0 +1,306 @@
+.atlas-actions,
+.guide {
+  position: absolute;
+  z-index: 7;
+  top: 3.3%;
+  left: var(--pad);
+  right: var(--pad);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font:
+    550 13px Inter,
+    sans-serif;
+}
+.atlas-actions > div,
+.guide {
+  display: flex;
+  background: #fff;
+  border: 1px solid #1111;
+  border-radius: 30px;
+  padding: 3px;
+}
+.atlas-actions button,
+.guide button {
+  height: 33px;
+  border-radius: 22px;
+  padding: 0 15px;
+  white-space: nowrap;
+}
+.atlas-actions [aria-pressed='true'] {
+  background: #252832;
+  color: white;
+}
+.atlas-actions .learn {
+  background: #2453e7;
+  color: white;
+  height: 39px;
+}
+.guide {
+  left: auto;
+  top: 4.2%;
+  gap: 3px;
+}
+.guide button {
+  padding: 0 8px;
+}
+.guide span {
+  font: 12px var(--mono);
+  color: #2453e7;
+}
+.guide button:hover,
+.atlas-actions [aria-pressed='false']:hover {
+  background: #eee;
+}
+.lab {
+  background: radial-gradient(ellipse at center, white, #f7f8f9);
+}
+.lab .lesson {
+  left: var(--pad);
+  top: 3.8%;
+  width: calc(100% - var(--pad) * 2);
+  display: grid;
+  grid-template-columns: 53% 43%;
+  column-gap: 4%;
+  align-items: end;
+}
+.lab .lesson h1 {
+  font-size: min(4.7vw, 7.5vh);
+  line-height: 1.06;
+}
+.lab .lesson p {
+  width: 100%;
+  max-width: 34em;
+  font-size: clamp(14px, 1.35vw, 21px);
+  margin: 1.2vh 0 0;
+  grid-column: 1;
+  line-height: 1.37;
+}
+.lab .equation {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  justify-content: flex-end;
+  font-size: min(3.1vw, 4.8vh);
+}
+.lab .equation > span {
+  transform-origin: right;
+}
+.lens {
+  position: absolute;
+  left: 0;
+  top: 24%;
+  width: 100%;
+  height: 48%;
+  touch-action: none;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 2.7%,
+    black 8%,
+    black 43%,
+    #000a 48%,
+    black 50%,
+    #000a 52%,
+    black 57%,
+    black 92%,
+    transparent 97.3%
+  );
+}
+.lab ~ .neighbors.brief {
+  max-height: 14%;
+  bottom: 12%;
+}
+.clustered .world path:not(.local) {
+  stroke: #535e74;
+  opacity: 0.115;
+  stroke-width: calc(0.95px * var(--inv));
+}
+.clustered .world path.local {
+  stroke: #9ca5b2;
+  stroke-width: calc(1.15px * var(--inv));
+}
+.clustered .world .lit path,
+.clustered .world .lit path:not(.local) {
+  stroke: #275eef;
+  opacity: 0.77;
+  stroke-width: calc(1.65px * var(--inv));
+}
+.clustered.level-1 .region {
+  font:
+    530 clamp(10px, 0.94vw, 15px)/1.1 Inter,
+    sans-serif;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  max-width: none;
+}
+.clustered.level-1 .region.chosen {
+  font-weight: 700;
+}
+.sector {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(var(--inv));
+  font: 510 clamp(17px, 1.8vw, 32px)/1.04 var(--serif);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.sector.chosen,
+.sector:hover {
+  color: #2453e7;
+}
+@media (max-width: 700px), (max-aspect-ratio: 92/100) {
+  .guide {
+    top: 2%;
+    left: var(--pad);
+    right: auto;
+    font-size: 11px;
+  }
+  .guide button {
+    height: 26px;
+    padding: 0 6px;
+  }
+  .guide span {
+    font-size: 11px;
+  }
+  .lab .lesson {
+    display: block;
+    top: 8%;
+  }
+  .lab .lesson h1 {
+    font-size: min(8.7vw, 5vh);
+  }
+  .lab .lesson p {
+    font-size: clamp(12px, 1.8vh, 17px);
+    margin-top: 0.6vh;
+  }
+  .lab .equation {
+    justify-content: flex-start;
+    font-size: min(6.3vw, 3.6vh);
+    margin-top: 0.5vh;
+    height: 1.4em;
+  }
+  .lab .equation > span {
+    transform-origin: left;
+  }
+  .lens {
+    top: 32%;
+    height: 37%;
+  }
+  .lab ~ .neighbors.brief {
+    bottom: 14%;
+  }
+  .sector {
+    font-size: clamp(14px, 3.9vw, 22px);
+    max-width: 27vw;
+    line-height: 1.13;
+  }
+  .atlas-actions button {
+    font-size: 11px;
+    padding: 0 10px;
+    height: 29px;
+  }
+  .atlas-actions .learn {
+    height: 35px;
+  }
+}
+@media (max-height: 620px) and (min-aspect-ratio: 1/1) {
+  .guide {
+    top: 1%;
+    font-size: 11px;
+  }
+  .guide button {
+    height: 23px;
+  }
+  .lab .lesson {
+    top: 2%;
+    display: grid;
+  }
+  .lab .lesson h1 {
+    font-size: 6.8vh;
+  }
+  .lab .lesson p {
+    font-size: clamp(10px, 2.8vh, 14px);
+  }
+  .lab .equation {
+    font-size: 5vh;
+    justify-content: flex-end;
+  }
+  .lens {
+    top: 26%;
+    height: 43%;
+  }
+  .lab ~ .neighbors.brief {
+    max-height: 14%;
+    bottom: 16%;
+  }
+}
+.to-globe {
+  position: absolute;
+  top: 75%;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    550 14px Inter,
+    sans-serif;
+  color: #2453e7;
+  min-height: 34px;
+  white-space: nowrap;
+}
+.lab ~ .neighbors.brief {
+  bottom: 14%;
+}
+.lab ~ .neighbors.brief button {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.clustered.level-1 .region {
+  padding: 1px 3px;
+}
+.globe .sector {
+  z-index: 3;
+}
+.globe.level-1 .world path:not(.local) {
+  opacity: 0.078;
+}
+.globe .world .lit path:not(.local) {
+  opacity: 0.86;
+}
+.clustered .world .lit path.outgoing,
+.clustered .world .lit path.outgoing:not(.local) {
+  stroke: #007f79;
+}
+.clustered .dot.outgoing {
+  background: #007f79;
+}
+.clustered .dot.outgoing span {
+  color: #007f79;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .clustered .world .lit path.incoming,
+  .clustered .world .lit path.outgoing {
+    stroke-dasharray: calc(7px * var(--inv)) calc(4px * var(--inv));
+    animation: trace 1s linear infinite;
+  }
+  @keyframes trace {
+    to {
+      stroke-dashoffset: calc(-22px * var(--inv));
+    }
+  }
+}
+@media (max-width: 700px) {
+  .atlas-actions button,
+  .atlas-actions .learn {
+    font-size: 10px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .to-globe {
+    top: 70%;
+    font-size: 12px;
+  }
+  .sector {
+    font-size: clamp(12px, 3.7vw, 21px);
+  }
+  .guide {
+    top: 1.8%;
+  }
+}

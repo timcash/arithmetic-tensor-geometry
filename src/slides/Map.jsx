@@ -19,7 +19,9 @@ function Network({ graph, view, open, zoomArea }) {
   const neighbors = new Set([...focus.inputs, ...focus.outputs])
   const current = wide ? focus.area : focus.id
   const prominent = new Set([focus.id, ...neighbors])
-  const links = wide ? [...graph.bundles, ...graph.edges.filter((e) => e.local)] : graph.edges
+  const clustered = !!graph.sectors
+  const links =
+    wide && !clustered ? [...graph.bundles, ...graph.edges.filter((e) => e.local)] : graph.edges
   const active = (e) =>
     wide
       ? (e.source.key ?? e.source.area) === current || (e.target.key ?? e.target.area) === current
@@ -52,7 +54,14 @@ function Network({ graph, view, open, zoomArea }) {
   const near = level > 3
   return (
     <div
-      className={'network level-' + level + (smooth ? ' fly' : '') + (near ? ' behind' : '')}
+      className={
+        'network level-' +
+        level +
+        (clustered ? ' clustered' : '') +
+        (graph.globe ? ' globe' : '') +
+        (smooth ? ' fly' : '') +
+        (near ? ' behind' : '')
+      }
       inert={near}
       role="group"
       aria-label="Curriculum map"
@@ -63,6 +72,49 @@ function Network({ graph, view, open, zoomArea }) {
         style={{ '--pan-x': x + 'px', '--pan-y': y + 'px', '--magnification': scale }}
       >
         <svg aria-hidden="true" width={graph.width} height={graph.height}>
+          {graph.globe && (
+            <g transform={`translate(${graph.cx},${graph.cy})`}>
+              <defs>
+                <radialGradient id="globe-shade" cx=".37" cy=".33" r=".7">
+                  <stop stopColor="#fff" />
+                  <stop offset=".78" stopColor="#eef2f6" />
+                  <stop offset="1" stopColor="#dce2eb" />
+                </radialGradient>
+              </defs>
+              <circle r={graph.radius} fill="url(#globe-shade)" stroke="#bec7d3" />
+              {Array.from({ length: 11 }, (_, j) => {
+                const r = graph.radius,
+                  t = ((j - 5) * Math.PI) / 12
+                return (
+                  <g key={j} stroke="#c0c9d4" opacity=".58" strokeWidth=".7" fill="none">
+                    <line
+                      x1={-r * Math.cos(t)}
+                      x2={r * Math.cos(t)}
+                      y1={r * Math.sin(t)}
+                      y2={r * Math.sin(t)}
+                    />
+                    {j < 5 && <ellipse rx={r * Math.cos(t)} ry={r} />}
+                    {j === 5 && <line y1={-r} y2={r} />}
+                  </g>
+                )
+              })}
+            </g>
+          )}
+          {clustered &&
+            !graph.globe &&
+            wide &&
+            [0.506, 0.848].map((r) => (
+              <ellipse
+                key={r}
+                cx={graph.cx}
+                cy={graph.cy}
+                rx={graph.rx * r}
+                ry={graph.ry * r}
+                fill="none"
+                stroke="#bec4cc"
+                strokeDasharray="2 6"
+              />
+            ))}
           {[false, true].map((on) => (
             <g key={String(on)} className={on ? 'lit' : ''}>
               {links
@@ -70,8 +122,11 @@ function Network({ graph, view, open, zoomArea }) {
                 .map((e) => (
                   <path
                     key={(e.source.id ?? e.source.key) + '/' + (e.target.id ?? e.target.key)}
-                    d={e.path}
-                    className={e.local ? 'local' : ''}
+                    d={level === 3 && e.detail ? e.detail : e.path}
+                    className={
+                      (e.local ? 'local ' : '') +
+                      (on && !wide ? (e.target === focus ? 'incoming' : 'outgoing') : '')
+                    }
                   />
                 ))}
             </g>
@@ -83,7 +138,12 @@ function Network({ graph, view, open, zoomArea }) {
           return (
             <button
               key={n.id}
-              className={'dot' + (here ? ' here' : '') + (highlight ? ' linked' : '')}
+              className={
+                'dot' +
+                (here ? ' here' : '') +
+                (highlight ? ' linked' : '') +
+                (!wide && focus.outputs.includes(n.id) ? ' outgoing' : '')
+              }
               style={{ left: n.x, top: n.y }}
               aria-label={wide ? n.title + ' concept' : n.title}
               title={n.title}
@@ -104,20 +164,49 @@ function Network({ graph, view, open, zoomArea }) {
             </button>
           )
         })}
-        {level <= 2 &&
-          graph.areas.map((a) => (
+        {wide &&
+          clustered &&
+          graph.sectors.map((f) => (
             <button
-              key={a.key}
-              className={'region' + (focus.area === a.key ? ' chosen' : '')}
-              style={{ left: a.x, top: a.label }}
-              onClick={() => {
-                setHover(null)
-                zoomArea(a, wide ? 2 : 3)
-              }}
+              key={f.name}
+              className={'sector' + (graph.regions.get(focus.area).family === f ? ' chosen' : '')}
+              style={{ left: f.label.x, top: f.label.y }}
+              onClick={() =>
+                zoomArea(
+                  graph.areas.find((a) => a.family === f),
+                  2,
+                )
+              }
             >
-              {a.title}
+              {f.name}
             </button>
           ))}
+        {level <= 2 &&
+          graph.areas
+            .filter(
+              (a) =>
+                !clustered ||
+                !wide ||
+                (!graph.globe && graph.width >= 970 && graph.height >= 685) ||
+                a.key === focus.area,
+            )
+            .map((a) => (
+              <button
+                key={a.key}
+                className={'region' + (focus.area === a.key ? ' chosen' : '')}
+                style={{ left: a.x, top: a.label }}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse' && !e.buttons) setHover(a.start)
+                }}
+                onPointerLeave={() => setHover(null)}
+                onClick={() => {
+                  setHover(null)
+                  zoomArea(a, wide ? 2 : 3)
+                }}
+              >
+                {a.title}
+              </button>
+            ))}
       </div>
       {level === 2 && (
         <header className="map-heading" key={area.key}>
@@ -160,7 +249,13 @@ export function Connections({ slide, full, open, zoomOut }) {
         </section>
       )}
       {lists.map((list, side) => {
-        const count = full ? (innerWidth < 700 || innerHeight < 611 ? 1 : 3) : list.length
+        const count = full
+          ? innerWidth < 700 || innerHeight < 611
+            ? 1
+            : slide.scene === 'lens'
+              ? 2
+              : 3
+          : list.length
         const Arrow = side ? ArrowRight : ArrowLeft
         return (
           <div

@@ -4,6 +4,8 @@ import { substitution } from './examples.js'
 // Symbols in the equation, its three callouts and the worked substitution
 // all use the same dictionary. The target is the lesson that teaches the mark.
 const vocabulary = `
+angle|turns|∠ measures the turn between two directions
+circ|turns|° measures degrees, with 360 in a full turn
 =|equal|= means equal amounts
 .|fractions|The first digit after the decimal point counts tenths
 :|array|A colon holds an entire axis open or selects a range of positions
@@ -82,6 +84,7 @@ export function notation(s) {
     if (format.has(name)) continue
     let entry = dictionary.get(name)
     if (!entry) throw Error('Define ' + name + ' before using it in ' + s.id)
+    if (name === '^' && tex.slice(hit.index).startsWith('^\\circ')) continue
     if (name === '^' && tex.slice(hit.index).startsWith('^c'))
       entry = { id: 'partition', text: 'A raised c means the complement, everything on the other side' }
     else if (
