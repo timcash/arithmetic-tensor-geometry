@@ -109,7 +109,13 @@
     font-size: 15px;
   }
 }
-@media (max-width: 740px) {
+@media (max-width: 760px) {
+  .clustered .sector {
+    font-size: clamp(13px, 3.7vw, 17px);
+    background: #fafaf9e6;
+  }
+}
+@media (max-width: 540px) {
   .learn-links {
     flex-direction: column-reverse;
     align-items: flex-end;

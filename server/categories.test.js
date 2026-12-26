@@ -72,3 +72,11 @@ test('the composition circle is distinguished from a degree sign', () => {
   assert.ok(!sources('arrow-composition').includes('turns'))
   assert.ok(sources('conformal').includes('turns'))
 })
+
+test('the sphere leaves room for both guide controls on a compact panel', () => {
+  const g = clusterLayout(673, 687, true)
+  for (const family of g.sectors) {
+    assert.ok(family.label.y > 56)
+    assert.ok(family.label.y < g.height - 80)
+  }
+})

@@ -81,7 +81,14 @@ export function clusterLayout(width, height, globe = false) {
     }
     if (narrow) {
       label.x = Math.max(width * 0.143, Math.min(width * 0.857, label.x))
-      if (globe) label.y = cy + Math.sign(Math.sin(theta)) * (radius + (i === 1 || i === 4 ? 57 : 9))
+      const middle = i === 1 || i === 4
+      if (globe) {
+        const space = Math.min(cy - 90, height - cy - 82) - radius
+        const gap = middle ? Math.max(16, Math.min(57, space)) : 9
+        label.y = cy + Math.sign(Math.sin(theta)) * (radius + gap)
+      } else if (!middle) {
+        label.y = cy + Math.sign(Math.sin(theta)) * ry * 0.69
+      }
     }
     const family = { name, ...ellipse(theta, 0.24), label }
     sectors.push(family)
